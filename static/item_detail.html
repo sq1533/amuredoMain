@@ -24,7 +24,7 @@
     <!-- 전역 메인 폰트: 프리텐다드(Pretendard) 연결 -->
     <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
     <!-- 외부 공통 스타일시트 연결 (캐시 무효화) -->
-    <link rel="stylesheet" href="/static/style.css?v=129.0">
+    <link rel="stylesheet" href="/static/style.css?v=135.0">
     <!-- Google tag (gtag.js) -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=AW-17793333010"></script>
     <script>
@@ -92,8 +92,72 @@
             min-height: 200px; /* 로딩 전 레이아웃 붕괴 방지 */
             transition: opacity 0.3s ease;
         }
-        #detailDeliveryImg {
+        #detailDeliveryGuide {
             margin-top: 40px;
+        }
+        .delivery-guide-container {
+            background-color: #fafafa;
+            border: 1px solid var(--color-border, #eaeaea);
+            border-radius: 16px;
+            padding: 40px 30px;
+            margin-top: 40px;
+            font-family: inherit;
+            box-sizing: border-box;
+            width: 100%;
+            text-align: left;
+            display: flex;
+            flex-direction: column;
+            gap: 32px;
+        }
+        .delivery-guide-block {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            padding-bottom: 28px;
+            border-bottom: 1px dashed var(--color-border, #eaeaea);
+        }
+        .delivery-guide-block:last-child {
+            padding-bottom: 0;
+            border-bottom: none;
+        }
+        .delivery-guide-subtitle {
+            font-size: var(--fs-m, 0.92rem);
+            font-weight: 800;
+            color: var(--color-walnut, #4A2E1B);
+            margin: 0;
+            letter-spacing: -0.3px;
+        }
+        .delivery-guide-list {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .delivery-guide-list li {
+            position: relative;
+            padding-left: 14px;
+            font-size: var(--fs-sm, 0.85rem);
+            color: var(--color-text-sub, #666666);
+            line-height: 1.65;
+            word-break: keep-all;
+            letter-spacing: -0.2px;
+        }
+        .delivery-guide-list li::before {
+            content: "·";
+            position: absolute;
+            left: 2px;
+            top: 0;
+            font-weight: 700;
+            color: var(--color-walnut, #4A2E1B);
+        }
+        .delivery-guide-list li.notice-highlight-red {
+            color: #d32f2f !important;
+            font-weight: 700;
+        }
+        .delivery-guide-list li.notice-highlight-red::before {
+            color: #d32f2f !important;
         }
         .detail-images-container img[src=""] {
             display: none !important; /* 아직 주소가 주어지지 않은 개별 이미지는 레이아웃에서 조용히 숨김 */
@@ -162,9 +226,10 @@
             letter-spacing: -0.2px;
         }
         
-        /* 🏁 Lottie 맞춤 피팅 서비스 컴포넌트 모바일 반응형 스타일 */
+        /* 🏁 Lottie 맞춤 피팅 서비스 및 배송 안내 컴포넌트 모바일 반응형 스타일 */
         @media (max-width: 768px) {
-            .fitting-service-container {
+            .fitting-service-container,
+            .delivery-guide-container {
                 padding: 30px 15px !important;
                 margin-top: 40px !important;
             }
@@ -393,8 +458,42 @@
                         </div>
                     </div>
 
-                    <!-- 파트 6: 최하단 배송정보 이미지 -->
-                    <img id="detailDeliveryImg" src="/static/img/delivery.webp" alt="배송 안내 정보" loading="lazy">
+                    <!-- 파트 6: 최하단 배송 / 교환 및 반품 / NOTICE 안내 HTML 섹션 -->
+                    <div id="detailDeliveryGuide" class="delivery-guide-container">
+                        <!-- 1. 배송 안내 -->
+                        <div class="delivery-guide-block">
+                            <h4 class="delivery-guide-subtitle">배송 안내</h4>
+                            <ul class="delivery-guide-list">
+                                <li>배송 방법 : CJ 대한통운</li>
+                                <li>배송 기간 : 14시 이전 주문, 당일 택배사 전달(평균 배송일 - 영업일 기준 2일 이내)</li>
+                            </ul>
+                        </div>
+
+                        <!-- 2. 교환 및 반품 안내 -->
+                        <div class="delivery-guide-block">
+                            <h4 class="delivery-guide-subtitle">교환 및 반품 안내</h4>
+                            <ul class="delivery-guide-list">
+                                <li>교환/반품 제품 수령일로부터 7일 이내에만 접수 가능합니다. 구매하신 쇼핑몰 주문 내역에서 직접 접수해 주시면 택배사로 자동 수거 접수가 됩니다.</li>
+                                <li>수령하신 상품 그대로 구성품 모두 빠짐없이 보내주셔야 합니다.</li>
+                                <li>교환/반품 접수 없이 임의로 상품을 보내어 분실 or 훼손된 경우 판매자는 책임을 지지 않습니다.</li>
+                                <li>자동 회수 건이 아닌 타 택배 이용 시에는 꼭 선불로 보내주셔야 하며, 착불일 경우 추가 배송비 별도로 부과될 수 있으며 고객님 부담입니다.</li>
+                                <li>단순 변심으로 인한 교환의 경우 반품 접수 후 재주문으로 권장 드립니다.</li>
+                                <li>불량/오배송으로 인한 교환 시 동일 제품으로만 교환이 가능합니다.</li>
+                            </ul>
+                        </div>
+
+                        <!-- 3. NOTICE -->
+                        <div class="delivery-guide-block">
+                            <h4 class="delivery-guide-subtitle">NOTICE</h4>
+                            <ul class="delivery-guide-list">
+                                <li class="notice-highlight-red">아래 사유들은 불량에 해당되지 않습니다.</li>
+                                <li>제조 및 유통과정에서 발생되는 미세한 스크래치</li>
+                                <li>PC, 모바일 환경, 기종 등에 차이로 발생하는 상품 이미지와 실물 색감 차이</li>
+                                <li>사이즈는 측정 방법이나 제작 시 2~3mm 이내 오차가 발생될 수 있습니다.</li>
+                                <li>패키지는 불량 사유가 아닙니다.(케이스, 케이스 상자 찌그러짐 등)</li>
+                            </ul>
+                        </div>
+                    </div>
                 </div>
             </section>
         </main>
@@ -421,7 +520,7 @@
     </div>
 
     <!-- 상세 페이지 로직 파일 (V버전 증가) -->
-    <script src="/static/itemDetail.js?v=129.0"></script>
+    <script src="/static/itemDetail.js?v=135.0"></script>
     
     <!-- 공통 메뉴 동작용 스크립트 -->
     <script>
@@ -441,6 +540,6 @@
             if(navOverlay) navOverlay.addEventListener("click", toggleMenu);
         });
     </script>
-<script src="/static/globalWholesale.js?v=129.0"></script>
+<script src="/static/globalWholesale.js?v=135.0"></script>
 </body>
 </html>

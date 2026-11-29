@@ -117,14 +117,22 @@ document.addEventListener("DOMContentLoaded", () => {
         imageInput.value = ""; // 동일 파일 다시 올리기 가능하도록 인풋 리셋
     });
 
-    // 5. 폼 전송 처리 (AJAX)
+    // 5. 폼 전송 처리 (보내기 클릭 -> 문의 전송 중 안내 팝업 -> 텔레그램 발송 완료 -> 전송 완료 팝업)
     contactForm.addEventListener("submit", async (e) => {
         e.preventDefault();
 
-        // 중복 전송 방지 및 시각적 피드백
+        // 중복 전송 방지 및 버튼 비활성화
         submitBtn.disabled = true;
         const originalText = submitBtn.innerText;
         submitBtn.innerText = "전송 중...";
+
+        // 1단계: 보내기 클릭 즉시 '문의 전송 중' 안내 팝업 노출
+        if (window.showAmuredoLoadingPopup) {
+            window.showAmuredoLoadingPopup(
+                "문의 내용을 전송하고 있습니다.\n잠시만 기다려 주세요.",
+                "문의 전송 중"
+            );
+        }
 
         const formData = new FormData();
         formData.append("email", emailInput.value);
@@ -144,19 +152,26 @@ document.addEventListener("DOMContentLoaded", () => {
 
             const result = await response.json();
 
+            // 2단계: 텔레그램 문의 전송 완료 후 '전송 완료' 팝업으로 전환
             if (result.status === "success") {
-                alert("문의가 성공적으로 전달되었습니다. 감사합니다!");
                 contactForm.reset();
                 selectedFiles = []; // 상태 초기화
                 renderPreviews();
                 updateSubmitBtnState();
+                window.showAmuredoAlert(
+                    "문의가 성공적으로 전달되었습니다.\n감사합니다.",
+                    "문의 전송 완료"
+                );
             } else {
-                alert(`전송 실패: ${result.message}`);
+                window.showAmuredoAlert(`전송 실패: ${result.message}`, "문의 전송 실패");
                 submitBtn.disabled = false;
             }
         } catch (error) {
             console.error("Error submitting form:", error);
-            alert("서버 통신 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.");
+            window.showAmuredoAlert(
+                "서버 통신 중 오류가 발생했습니다.\n잠시 후 다시 시도해 주세요.",
+                "문의 전송 실패"
+            );
             submitBtn.disabled = false;
         } finally {
             submitBtn.innerText = originalText;

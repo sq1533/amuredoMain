@@ -495,20 +495,18 @@ document.addEventListener("DOMContentLoaded", () => {
             
             const cardHTML = `
                 <div class="modal-result-card">
-                    <h4 class="modal-card-title">${store.place_name}</h4>
+                    <h4 class="modal-card-title" style="color: var(--color-text-primary, #222222);">${store.place_name}</h4>
                     <div class="modal-card-info">
-                        <div style="font-size: 0.88rem; color: #666; display: flex; align-items: flex-start; gap: 6px; line-height: 1.4;">
-                            <span>📍</span>
-                            <span>${displayAddress}</span>
+                        <div style="font-size: 0.88rem; color: var(--color-text-primary, #222222); display: flex; align-items: flex-start; gap: 6px; line-height: 1.4;">
+                            <span>주소: ${displayAddress}</span>
                         </div>
-                        <div style="font-size: 0.88rem; color: #666; display: flex; align-items: center; gap: 6px;">
-                            <span>📞</span>
-                            <span>${displayPhone}</span>
+                        <div style="font-size: 0.88rem; color: var(--color-text-primary, #222222); display: flex; align-items: center; gap: 6px;">
+                            <span>연락처: ${displayPhone}</span>
                         </div>
                     </div>
-                    <div class="modal-card-buttons">
-                        <button class="btn-verify-loc" data-url="${store.place_url}">위치 확인하기</button>
-                        <button class="btn-select-store" data-id="${store.id}" data-name="${store.place_name}" data-address="${displayAddress}">선택하기</button>
+                    <div class="modal-card-buttons amuredo-popup-actions">
+                        <button class="btn-verify-loc amuredo-btn-leave" data-url="${store.place_url}">위치 확인하기</button>
+                        <button class="btn-select-store amuredo-btn-keep" data-id="${store.id}" data-name="${store.place_name}" data-address="${displayAddress}">선택하기</button>
                     </div>
                 </div>
             `;
@@ -604,14 +602,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 }
             }
 
-            // 구매 완료 스티커 이미지 태그
-            let stickerHTML = "";
-            if (review.is_purchased) {
-                stickerHTML = `<img src="/static/img/buy.svg" class="purchase-sticker" alt="구매 완료 스티커">`;
-            }
-
             card.innerHTML = `
-                ${stickerHTML}
                 <div class="review-header-info" style="display:flex; justify-content:space-between; align-items:center;">
                     <span class="review-stars" style="color:#ffb703; font-size:1rem;">${starText}</span>
                     <span class="review-date" style="font-size:0.8rem; color:#888;">${displayDate} 피팅</span>

@@ -3292,24 +3292,6 @@ body {
     border-radius: 4px;
 }
 
-/* 🏁 구매 완료 스티커 디자인 효과 */
-.purchase-sticker {
-    position: absolute;
-    top: 6px;
-    right: 6px;
-    z-index: 12;
-    transform: rotate(-4deg);
-    pointer-events: none;
-    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.05));
-    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-    font-size: 2.2rem !important;
-    color: #4A2E1B;
-}
-
-.review-card.active:hover .purchase-sticker {
-    transform: rotate(-8deg) scale(1.06);
-}
-
 @media (max-width: 768px) {
     .reviews-section {
         margin: 50px auto;
@@ -4819,4 +4801,160 @@ body.main-body {
     .life-essentials-content {
         padding: 40px 20px !important;
     }
+}
+
+/* ==========================================================================
+   🌐 GLOBAL UNIFIED POPUP DESIGN SYSTEM
+   - 글로벌 설계 색상(:root) 참조:
+     * 포인트 컬러: var(--color-walnut, #4A2E1B)
+     * 텍스트 컬러: var(--color-text-primary, #222222)
+     * 팝업 배경색: var(--color-bg-white, #FFFFFF)
+   - 팝업 상단 10% 높이는 포인트 컬러로 채움
+   - 화면 정중앙 고정
+   - 버튼:
+     * 고객 이탈 방지 / 유지 / 진행 (.amuredo-btn-keep, .ws-btn-primary): 포인트 컬러 배경 + #FFFFFF 텍스트
+     * 고객 이탈 / 구매·예약 취소 (.amuredo-btn-leave, .ws-btn-outline): 배경 채움 없음(transparent) + 포인트 컬러 테두리 및 텍스트
+   ========================================================================== */
+
+.amuredo-popup-overlay,
+.ws-modal-overlay,
+.modal,
+.guide-modal {
+    display: none;
+    position: fixed !important;
+    inset: 0 !important;
+    top: 0 !important;
+    left: 0 !important;
+    width: 100vw !important;
+    height: 100vh !important;
+    background: rgba(0, 0, 0, 0.45) !important;
+    backdrop-filter: blur(4px) !important;
+    -webkit-backdrop-filter: blur(4px) !important;
+    z-index: 99999 !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 20px !important;
+    box-sizing: border-box !important;
+}
+
+.amuredo-popup-overlay.open,
+.modal.open,
+.guide-modal.open {
+    display: flex !important;
+}
+
+.amuredo-popup-card,
+.ws-modal-content,
+.modal-content,
+.guide-modal-content {
+    position: relative !important;
+    margin: auto !important;
+    background: linear-gradient(
+        180deg,
+        var(--color-walnut, #4A2E1B) 0%,
+        var(--color-walnut, #4A2E1B) 10%,
+        var(--color-bg-white, #FFFFFF) 10%,
+        var(--color-bg-white, #FFFFFF) 100%
+    ) !important;
+    color: var(--color-text-primary, #222222) !important;
+    border-radius: 16px !important;
+    border: 1px solid var(--color-border, #EAEAEA) !important;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.22) !important;
+    padding: 44px 28px 28px 28px !important;
+    box-sizing: border-box !important;
+    overflow: hidden !important;
+    transform: none !important;
+}
+
+.amuredo-popup-card,
+.ws-modal-content {
+    width: min(360px, 90vw) !important;
+    text-align: center !important;
+}
+
+.amuredo-popup-title,
+.ws-modal-content h2,
+.ws-modal-content h3,
+.modal-content h2,
+.modal-content h3,
+.guide-modal-content h3 {
+    font-size: 1.2rem !important;
+    font-weight: 800 !important;
+    color: var(--color-text-primary, #222222) !important;
+    margin: 6px 0 12px 0 !important;
+    letter-spacing: -0.4px !important;
+    line-height: 1.35 !important;
+    word-break: keep-all !important;
+}
+
+.amuredo-popup-message {
+    font-size: 0.95rem !important;
+    font-weight: 500 !important;
+    color: var(--color-text-primary, #222222) !important;
+    margin: 0 0 26px 0 !important;
+    line-height: 1.6 !important;
+    word-break: keep-all !important;
+    white-space: pre-line !important;
+}
+
+.amuredo-popup-actions {
+    display: flex !important;
+    gap: 10px !important;
+    width: 100% !important;
+}
+
+/* 고객 이탈을 막는 행위 / 유지 / 진행 버튼: 포인트 컬러 채움 + 텍스트 #FFFFFF */
+.amuredo-btn-keep,
+.ws-btn-primary {
+    flex: 1 1 0 !important;
+    width: 100%;
+    padding: 13px 16px !important;
+    background-color: var(--color-walnut, #4A2E1B) !important;
+    color: #FFFFFF !important;
+    border: 1.5px solid var(--color-walnut, #4A2E1B) !important;
+    border-radius: 10px !important;
+    font-size: 0.98rem !important;
+    font-weight: 700 !important;
+    cursor: pointer !important;
+    text-align: center !important;
+    transition: background-color 0.2s ease, border-color 0.2s ease !important;
+    box-sizing: border-box !important;
+}
+
+.amuredo-btn-keep:hover,
+.ws-btn-primary:hover {
+    background-color: var(--color-walnut-hover, #362113) !important;
+    border-color: var(--color-walnut-hover, #362113) !important;
+    color: #FFFFFF !important;
+}
+
+/* 고객이 이탈하거나 구매/예약을 취소하는 행위 버튼: 채우는 색상 없음 + 포인트 컬러 테두리 및 텍스트 */
+.amuredo-btn-leave,
+.ws-btn-outline {
+    flex: 1 1 0 !important;
+    width: 100%;
+    padding: 13px 16px !important;
+    background-color: transparent !important;
+    color: var(--color-walnut, #4A2E1B) !important;
+    border: 1.5px solid var(--color-walnut, #4A2E1B) !important;
+    border-radius: 10px !important;
+    font-size: 0.98rem !important;
+    font-weight: 700 !important;
+    cursor: pointer !important;
+    text-align: center !important;
+    transition: background-color 0.2s ease !important;
+    box-sizing: border-box !important;
+}
+
+.amuredo-btn-leave:hover,
+.ws-btn-outline:hover {
+    background-color: rgba(74, 46, 27, 0.06) !important;
+    color: var(--color-walnut, #4A2E1B) !important;
+}
+
+.close-modal,
+.close-guide-modal {
+    top: calc(10% + 14px) !important;
+    right: 22px !important;
+    color: var(--color-text-primary, #222222) !important;
 }

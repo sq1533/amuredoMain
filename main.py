@@ -430,7 +430,13 @@ def get_item_detail(request: Request, item_id: str):
         fallback_desc = "amuredo만의 시그니처 감성이 돋보이는 모던 프리미엄 컬렉션입니다.\n미니멀하면서도 감각적인 디테일이 당신의 일상에 특별하고 세련된 포인트를 더해줍니다."
         
         code_val = str(data.get("code", ""))
-        models = []
+        raw_model = data.get("model", [])
+        if isinstance(raw_model, list):
+            models = [str(u).strip() for u in raw_model if u and str(u).strip()]
+        elif isinstance(raw_model, str) and raw_model.strip():
+            models = [raw_model.strip()]
+        else:
+            models = []
         size_val = {}
         manufacturer_val = ""
         country_val = ""
@@ -444,8 +450,6 @@ def get_item_detail(request: Request, item_id: str):
                 code_doc = db.collection('code').document(code_val).get()
                 if code_doc.exists:
                     code_data = code_doc.to_dict()
-                    # 룩북용 사진 배열 추출 (models 우선, 없으면 path)
-                    models = code_data.get("models", code_data.get("path", []))
                     # 🏁 신규 추가: size(프레임, 렌즈가로, 렌즈세로, 브릿지, 안경다리 스펙) 데이터 추출
                     size_val = code_data.get("size", {})
                     # 🏁 신규 추가: 제조사, 제조국, 원료 데이터 추출
@@ -458,7 +462,7 @@ def get_item_detail(request: Request, item_id: str):
                         final_desc = str(code_data["desc"])
                         
             except Exception as code_db_err:
-                print(f"🔥 모델(룩북) 및 코멘트 컬렉션 연동 에러 발생: {code_db_err}")
+                print(f"🔥 코멘트 및 스펙 컬렉션(code) 연동 에러 발생: {code_db_err}")
 
         # 2. item, code 두 서랍장 모두 desc가 아예 비어있다면 대비용 텍스트를 할당합니다.
         if not final_desc.strip():
@@ -488,7 +492,8 @@ def get_item_detail(request: Request, item_id: str):
             "sort": data.get("sort", "unclassified"),
             "sort_urls": sort_urls,
             "code": code_val,      
-            # 상세 페이지 룩북 전용 모델 배열
+            # 상세 페이지 룩북 전용 모델 배열 (item_ato 또는 item 문서의 model 필드)
+            "model": models,
             "models": models,      
             # 상세 이미지 데이터 추가
             "details": data.get("details", ""),
@@ -668,12 +673,21 @@ async def handle_contact_form(
     if not consent:
         return {"status": "error", "message": "개인정보 수집 및 이용에 동의해야 합니다."}
 
-    # 3. 특수문자 화이트리스트 필터링 (정규식 사용)
-    # 허용: 한글, 영문, 숫자, 공백 및 지정된 특수문자
-    # 화이트리스트: . , ! ? ( ) [ ] { } - _ : / @ ~ & + = *
-    allowed_pattern = r'^[a-zA-Z0-9가-힣\s\.,!\?\(\)\[\]\{\}\-_:/@~&\+\=\*]+$'
-    if not re.match(allowed_pattern, message):
-        return {"status": "error", "message": "허용되지 않은 특수문자가 포함되어 있습니다."}
+    # 3. 문의 본문 길이 제한 및 스미싱/피싱 URL(링크) 차단 검증
+    msg_stripped = (message or "").strip()
+    if not msg_stripped:
+        return {"status": "error", "message": "문의 내용을 입력해 주세요."}
+    if len(msg_stripped) > 2000:
+        return {"status": "error", "message": "문의 내용은 최대 2,000자까지 입력할 수 있습니다."}
+
+    # 본문 내 일반 이메일 주소(예: user@naver.com)는 오탐지되지 않도록 임시 제거 후 URL 패턴 검사
+    msg_without_emails = re.sub(r"[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+", "", msg_stripped)
+    url_pattern = re.compile(
+        r"(https?://\S+|www\.\S+|\b[a-zA-Z0-9-]+\.(?:com|net|org|kr|co\.kr|go\.kr|or\.kr|ac\.kr|io|me|ly|gl|to|gg|xyz|info|biz|shop|store|site|online|app|dev|link|click|page|tv|cc|cn|ru|jp|us|uk)(?:/\S*)?\b)",
+        re.IGNORECASE,
+    )
+    if url_pattern.search(msg_without_emails):
+        return {"status": "error", "message": "보안 정책상 문의 내용에 웹사이트 주소(URL) 또는 링크를 포함할 수 없습니다."}
 
     # 4. 이미지 검증 (최대 5장, 각 2MB 이하, 확장자 체크)
     validated_images = []

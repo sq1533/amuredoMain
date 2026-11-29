@@ -11,7 +11,7 @@
     
     <!-- 전역 메인 폰트 Pretendard 연결 -->
     <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
-    <link rel="stylesheet" href="/static/style.css?v=129.0">
+    <link rel="stylesheet" href="/static/style.css?v=135.0">
     <style>
         .bookings-wrapper {
             max-width: 900px;
@@ -398,52 +398,16 @@
             }
         }
         
-        /* 🏁 리뷰 작성 모달 및 별점 스타일 */
-        .modal {
-            display: none;
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: rgba(0, 0, 0, 0.4);
-            backdrop-filter: blur(5px);
-            -webkit-backdrop-filter: blur(5px);
-            z-index: 10000;
-            align-items: center;
-            justify-content: center;
-        }
-        .modal.open {
-            display: flex !important;
-        }
+        /* 🏁 리뷰 작성 모달 및 별점 스타일 (공통 팝업 스타일은 style.css 참조) */
         .modal-content {
-            background: #fff;
-            border-radius: 16px;
             width: 90%;
             max-width: 500px;
-            padding: 30px;
-            box-sizing: border-box;
-            position: relative;
-            box-shadow: 0 15px 50px rgba(14, 58, 91, 0.15);
-            border: 1px solid #eaeaea;
-            animation: modalFadeIn 0.3s ease;
-        }
-        @keyframes modalFadeIn {
-            from { opacity: 0; transform: translateY(10px); }
-            to { opacity: 1; transform: translateY(0); }
         }
         .close-modal {
             position: absolute;
-            top: 20px;
-            right: 20px;
             font-size: 1.5rem;
             font-weight: 700;
-            color: #999;
             cursor: pointer;
-            transition: color 0.2s;
-        }
-        .close-modal:hover {
-            color: #333;
         }
         .star-rating {
             display: flex;
@@ -755,9 +719,15 @@
                             if (btnCancel && !btnCancel.disabled) {
                                 btnCancel.addEventListener("click", (e) => {
                                     e.stopPropagation(); // 헤더 토글 이벤트 방지
-                                    if (confirm("정말로 이 예약을 취소하시겠습니까?\n취소 후에는 복구가 불가합니다.")) {
-                                        executeCancel(booking.bookingId);
-                                    }
+                                    window.showAmuredoConfirm({
+                                        title: "예약 취소",
+                                        message: "정말로 이 예약을 취소하시겠습니까?\n취소 후에는 복구가 불가합니다.",
+                                        keepText: "유지하기",
+                                        leaveText: "예약 취소",
+                                        onLeave: () => {
+                                            executeCancel(booking.bookingId);
+                                        }
+                                    });
                                 });
                             }
                         }
@@ -791,18 +761,30 @@
                             if (btnCancelReq) {
                                 btnCancelReq.addEventListener("click", (e) => {
                                     e.stopPropagation(); // 아코디언 토글 방지
-                                    if (confirm("정말로 결제 취소 요청을 보내시겠습니까?\n관리자 확인 후 처리가 완료됩니다.")) {
-                                        executeCancelRequest(booking.bookingId);
-                                    }
+                                    window.showAmuredoConfirm({
+                                        title: "결제 취소 요청",
+                                        message: "정말로 결제 취소 요청을 보내시겠습니까?\n관리자 확인 후 처리가 완료됩니다.",
+                                        keepText: "유지하기",
+                                        leaveText: "취소 요청",
+                                        onLeave: () => {
+                                            executeCancelRequest(booking.bookingId);
+                                        }
+                                    });
                                 });
                             }
 
                             if (btnExchangeReq) {
                                 btnExchangeReq.addEventListener("click", (e) => {
                                     e.stopPropagation(); // 아코디언 토글 방지
-                                    if (confirm("정말로 상품 교환 요청을 보내시겠습니까?\n관리자 확인 후 처리가 완료됩니다.")) {
-                                        executeExchangeRequest(booking.bookingId);
-                                    }
+                                    window.showAmuredoConfirm({
+                                        title: "상품 교환 요청",
+                                        message: "정말로 상품 교환 요청을 보내시겠습니까?\n관리자 확인 후 처리가 완료됩니다.",
+                                        keepText: "유지하기",
+                                        leaveText: "교환 요청",
+                                        onLeave: () => {
+                                            executeExchangeRequest(booking.bookingId);
+                                        }
+                                    });
                                 });
                             }
                         }
@@ -845,16 +827,17 @@
                 .then(data => {
                     cancelOverlay.style.display = "none";
                     if (data.status === "success") {
-                        alert("예약이 정상적으로 취소 처리되었습니다.");
-                        loadBookingsList(); // 리스트 새로고침
+                        window.showAmuredoAlert("예약이 정상적으로 취소 처리되었습니다.", "예약 취소 완료", () => {
+                            loadBookingsList();
+                        });
                     } else {
-                        alert(`취소 실패: ${data.message}`);
+                        window.showAmuredoAlert(`취소 실패: ${data.message}`, "오류");
                     }
                 })
                 .catch(err => {
                     cancelOverlay.style.display = "none";
                     console.error("취소 전송 에러:", err);
-                    alert("서버와 통신 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.");
+                    window.showAmuredoAlert("서버와 통신 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.", "오류");
                 });
             }
 
@@ -873,16 +856,17 @@
                 .then(data => {
                     cancelOverlay.style.display = "none";
                     if (data.status === "success") {
-                        alert(data.message || "취소 요청이 접수되었습니다.");
-                        loadBookingsList(); // 리스트 새로고침
+                        window.showAmuredoAlert(data.message || "취소 요청이 접수되었습니다.", "취소 요청 완료", () => {
+                            loadBookingsList();
+                        });
                     } else {
-                        alert(`요청 실패: ${data.message}`);
+                        window.showAmuredoAlert(`요청 실패: ${data.message}`, "오류");
                     }
                 })
                 .catch(err => {
                     cancelOverlay.style.display = "none";
                     console.error("취소 요청 전송 에러:", err);
-                    alert("서버와 통신 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.");
+                    window.showAmuredoAlert("서버와 통신 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.", "오류");
                 });
             }
 
@@ -901,16 +885,17 @@
                 .then(data => {
                     cancelOverlay.style.display = "none";
                     if (data.status === "success") {
-                        alert(data.message || "교환 요청이 접수되었습니다.");
-                        loadBookingsList(); // 리스트 새로고침
+                        window.showAmuredoAlert(data.message || "교환 요청이 접수되었습니다.", "교환 요청 완료", () => {
+                            loadBookingsList();
+                        });
                     } else {
-                        alert(`요청 실패: ${data.message}`);
+                        window.showAmuredoAlert(`요청 실패: ${data.message}`, "오류");
                     }
                 })
                 .catch(err => {
                     cancelOverlay.style.display = "none";
                     console.error("교환 요청 전송 에러:", err);
-                    alert("서버와 통신 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.");
+                    window.showAmuredoAlert("서버와 통신 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.", "오류");
                 });
             }
 
@@ -1036,18 +1021,19 @@
                     btnSubmitReview.disabled = false;
                     btnSubmitReview.textContent = "등록하기";
                     if (data.status === "success") {
-                        alert("소중한 리뷰가 정상적으로 등록되었습니다!");
                         closeReviewModalWindow();
-                        loadBookingsList(); // 목록 새로고침
+                        window.showAmuredoAlert("소중한 리뷰가 정상적으로 등록되었습니다.", "후기 등록 완료", () => {
+                            loadBookingsList();
+                        });
                     } else {
-                        alert(`등록 실패: ${data.message || data.detail}`);
+                        window.showAmuredoAlert(`등록 실패: ${data.message || data.detail}`, "오류");
                     }
                 })
                 .catch(err => {
                     btnSubmitReview.disabled = false;
                     btnSubmitReview.textContent = "등록하기";
                     console.error("리뷰 제출 에러:", err);
-                    alert("서버와 통신 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.");
+                    window.showAmuredoAlert("서버와 통신 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.", "오류");
                 });
             });
 
@@ -1060,13 +1046,13 @@
     <div id="reviewModal" class="modal">
         <div class="modal-content">
             <span class="close-modal" id="closeReviewModal">&times;</span>
-            <h2 style="margin-bottom: 20px; font-weight: 800; color: #4A2E1B;">피팅 서비스 후기 작성</h2>
+            <h2 style="margin-bottom: 20px; font-weight: 800; color: var(--color-text-primary, #222222);">피팅 서비스 후기 작성</h2>
             <div style="margin-bottom: 15px;">
-                <label style="font-weight: 700; color: #555; display: block; margin-bottom: 5px;">방문 매장</label>
-                <input type="text" id="reviewStoreName" readonly style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 8px; background: #fafafa; font-weight: bold; color: #333; box-sizing: border-box;">
+                <label style="font-weight: 700; color: var(--color-text-primary, #222222); display: block; margin-bottom: 5px;">방문 매장</label>
+                <input type="text" id="reviewStoreName" readonly style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 8px; background: #fafafa; font-weight: bold; color: #222222; box-sizing: border-box;">
             </div>
             <div style="margin-bottom: 20px;">
-                <label style="font-weight: 700; color: #555; display: block; margin-bottom: 8px;">서비스 만족도 (별점)</label>
+                <label style="font-weight: 700; color: var(--color-text-primary, #222222); display: block; margin-bottom: 8px;">서비스 만족도 (별점)</label>
                 <div class="star-rating" id="reviewStarRating">
                     <span class="star" data-value="1">★</span>
                     <span class="star" data-value="2">★</span>
@@ -1076,16 +1062,16 @@
                 </div>
             </div>
             <div style="margin-bottom: 25px;">
-                <label style="font-weight: 700; color: #555; display: block; margin-bottom: 8px;">후기 내용 (최소 5자)</label>
-                <textarea id="reviewContent" placeholder="피팅 서비스에 대한 솔직한 후기를 남겨주세요." style="width: 100%; height: 120px; padding: 12px; border: 1px solid #ddd; border-radius: 8px; resize: none; box-sizing: border-box; font-family: inherit; font-size: 0.95rem;"></textarea>
+                <label style="font-weight: 700; color: var(--color-text-primary, #222222); display: block; margin-bottom: 8px;">후기 내용 (최소 5자)</label>
+                <textarea id="reviewContent" placeholder="피팅 서비스에 대한 솔직한 후기를 남겨주세요." style="width: 100%; height: 120px; padding: 12px; border: 1px solid #ddd; border-radius: 8px; resize: none; box-sizing: border-box; font-family: inherit; font-size: 0.95rem; color: #222222;"></textarea>
             </div>
-            <div style="display: flex; gap: 10px;">
-                <button type="button" id="btnCancelReview" class="btn-action" style="flex: 1; background: #fff; border: 1px solid #ddd; color: #666; cursor: pointer; border-radius: 8px; padding: 12px; font-weight: 700;">취소</button>
-                <button type="button" id="btnSubmitReview" class="btn-action" style="flex: 1; background: #4A2E1B; border: 1px solid #4A2E1B; color: #fff; cursor: pointer; border-radius: 8px; padding: 12px; font-weight: 700;">등록하기</button>
+            <div class="amuredo-popup-actions">
+                <button type="button" id="btnCancelReview" class="amuredo-btn-leave">취소</button>
+                <button type="button" id="btnSubmitReview" class="amuredo-btn-keep">등록하기</button>
             </div>
         </div>
     </div>
 
-    <script src="/static/globalWholesale.js?v=129.0"></script>
+    <script src="/static/globalWholesale.js?v=135.0"></script>
 </body>
 </html>

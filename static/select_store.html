@@ -8,7 +8,7 @@
     <link rel="apple-touch-icon" href="/static/img/icon.webp">
     
     <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
-    <link rel="stylesheet" href="/static/style.css?v=129.0">
+    <link rel="stylesheet" href="/static/style.css?v=135.0">
     <!-- 카카오 우편번호 서비스 SDK 추가 -->
     <script src="https://t1.kakaocdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js"></script>
     <style>
@@ -567,60 +567,19 @@
             }
         }
 
-        /* 🏁 원하는 안경점 검색 모달 팝업 스타일 */
-        .modal {
-            display: none;
-            position: fixed;
-            z-index: 1000;
-            left: 0;
-            top: 0;
-            width: 100%;
-            height: 100%;
-            overflow: auto;
-            background-color: rgba(14, 58, 91, 0.4);
-            backdrop-filter: blur(8px);
-            -webkit-backdrop-filter: blur(8px);
-            align-items: center;
-            justify-content: center;
-        }
-        .modal.open {
-            display: flex;
-            animation: modalFadeIn 0.3s ease-out forwards;
-        }
-        @keyframes modalFadeIn {
-            from { opacity: 0; }
-            to { opacity: 1; }
-        }
+        /* 🏁 원하는 안경점 검색 모달 팝업 스타일 (공통 팝업 스타일은 style.css 참조) */
         .modal-content {
-            background-color: #fff;
-            padding: 35px 30px;
-            border-radius: 16px;
             width: 90%;
             max-width: 550px;
-            box-shadow: 0 25px 60px rgba(14, 58, 91, 0.18);
-            box-sizing: border-box;
-            position: relative;
             max-height: 85vh;
             display: flex;
             flex-direction: column;
-            animation: modalSlideUp 0.3s cubic-bezier(0.25, 1, 0.5, 1) forwards;
-        }
-        @keyframes modalSlideUp {
-            from { transform: translateY(30px); }
-            to { transform: translateY(0); }
         }
         .close-modal {
             position: absolute;
-            top: 20px;
-            right: 25px;
-            color: #888;
             font-size: 28px;
             font-weight: 700;
             cursor: pointer;
-            transition: color 0.2s ease;
-        }
-        .close-modal:hover {
-            color: #4A2E1B;
         }
         .modal-search-box {
             display: flex;
@@ -853,12 +812,12 @@
         </div>
     </section>
 
-    <!-- 외부 안경점 검색 모달 팝업 -->
+    <!-- 외부 안경점 검색 모달 팝업 (이모티콘 없음, 상단 10% 포인트 컬러, 텍스트 폰트 컬러, 중앙 고정) -->
     <div id="searchStoreModal" class="modal">
         <div class="modal-content">
             <span class="close-modal" id="closeStoreModal">&times;</span>
-            <h3 style="font-size: 1.3rem; font-weight: 800; color: #4A2E1B; margin-top: 0; margin-bottom: 15px; text-align: center;">원하는 안경점 찾기</h3>
-            <p style="font-size: 0.9rem; color: #666; margin-bottom: 20px; line-height: 1.5; text-align: center; word-break: keep-all;">
+            <h3 style="font-size: 1.3rem; font-weight: 800; color: var(--color-text-primary, #222222); margin-top: 0; margin-bottom: 15px; text-align: center;">원하는 안경점 찾기</h3>
+            <p style="font-size: 0.9rem; color: var(--color-text-primary, #222222); margin-bottom: 20px; line-height: 1.5; text-align: center; word-break: keep-all;">
                 찾으시는 지역의 <strong>동(예: 신림동)</strong> 또는 <strong>면/읍</strong> 이름을 입력해 주세요.<br>
                 해당 지역 주변의 모든 안경점 목록을 불러옵니다.
             </p>
@@ -883,7 +842,7 @@
     </div>
 
     <!-- 스크립트 결합 -->
-    <script src="/static/selectStore.js?v=129.0"></script>
-    <script src="/static/globalWholesale.js?v=129.0"></script>
+    <script src="/static/selectStore.js?v=135.0"></script>
+    <script src="/static/globalWholesale.js?v=135.0"></script>
 </body>
 </html>

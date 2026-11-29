@@ -205,14 +205,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 }
             }
 
-            // 구매 완료 스티커 이미지 태그
-            let stickerHTML = "";
-            if (review.is_purchased) {
-                stickerHTML = `<span class="material-icons purchase-sticker" title="구매 완료">receipt</span>`;
-            }
-
             card.innerHTML = `
-                ${stickerHTML}
                 <div class="review-header-info">
                     <span class="review-stars fs-sm">${starText}</span>
                     <span class="review-date fs-s">${displayDate} 피팅</span>

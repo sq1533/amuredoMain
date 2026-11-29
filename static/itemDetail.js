@@ -112,8 +112,8 @@ document.addEventListener("DOMContentLoaded", () => {
                 // 0) 카테고리(sort)별 조건부 추가 이미지 리스트 (Part 1 공통 이미지 바로 아래)
                 renderVerticalImageList(detailSortImagesContainer, data.sort_urls, "시리즈 안내 이미지");
 
-                // 1) 모델 이미지 리스트 (세로 스크롤 나열)
-                renderVerticalImageList(detailModelImagesContainer, data.models, "모델 이미지");
+                // 1) 모델 이미지 리스트 (item_ato 또는 item 컬렉션 > {itemID} > model(list) 세로 스크롤 나열)
+                renderVerticalImageList(detailModelImagesContainer, data.model || data.models, "모델 이미지");
 
                 // 2) 상품별 고유 상세 이미지
                 if (data.details && data.details.trim() !== "") {
@@ -340,8 +340,18 @@ document.addEventListener("DOMContentLoaded", () => {
         const role = roleMatch ? decodeURIComponent(roleMatch[2]) : "guest";
         
         if (role === "guest") {
-            const confirmLogin = confirm("장바구니 기능은 로그인 후 이용하실 수 있습니다.\n로그인 화면으로 이동할까요?");
-            if (confirmLogin) {
+            if (window.showAmuredoConfirm) {
+                window.showAmuredoConfirm({
+                    title: "로그인 필요",
+                    message: "장바구니 기능은 로그인 후 이용하실 수 있습니다.\n로그인 화면으로 이동할까요?",
+                    keepText: "로그인 이동",
+                    leaveText: "취소",
+                    keepFirst: false,
+                    onKeep: () => {
+                        window.location.href = "/login";
+                    }
+                });
+            } else {
                 window.location.href = "/login";
             }
             return;

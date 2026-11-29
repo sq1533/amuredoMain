@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>도매 결제 - 아무래도 안경</title>
     <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
-    <link rel="stylesheet" href="/static/style.css?v=129.0">
+    <link rel="stylesheet" href="/static/style.css?v=135.0">
     <!-- 다날 결제 SDK -->
     <script src="https://static.danalpay.com/d1/sdk/index.js"></script>
     <!-- 카카오(다음) 우편번호 서비스 API -->
@@ -377,27 +377,16 @@
         </div>
     </div>
 
-    <!-- 결제 취소/실패 모달 -->
-    <div id="paymentCancelModal" class="ws-modal-overlay">
-        <div class="ws-modal-content">
-            <div style="font-size: 3rem; margin-bottom: 20px;">⚠️</div>
-            <div style="font-size: 1.4rem; font-weight: 800; color: #d32f2f; margin-bottom: 10px;">주문 취소</div>
-            <div id="cancelMessage" style="font-size: 1rem; color: #666; margin-bottom: 30px; line-height: 1.6;">결제가 중단되었거나<br>주문이 정상적으로 취소되었습니다.</div>
-            <button onclick="closeCancelModal()" class="ws-btn-primary">확인</button>
-        </div>
-    </div>
-
     <script>
-        function showCancelModal(msg) {
-            if(msg) document.getElementById("cancelMessage").innerHTML = msg;
-            document.getElementById("paymentCancelModal").style.display = "flex";
-        }
         function closeCancelModal() {
-            document.getElementById("paymentCancelModal").style.display = "none";
             const url = new URL(window.location.href);
             url.searchParams.delete('status');
             url.searchParams.delete('message');
             window.history.replaceState({}, '', url);
+        }
+        function showCancelModal(msg) {
+            const cleanMsg = String(msg || "결제가 중단되었거나\n주문이 정상적으로 취소되었습니다.").replace(/<br\s*\/?>/gi, "\n");
+            window.showAmuredoAlert(cleanMsg, "주문 취소", closeCancelModal);
         }
 
         function openDaumPostcode() {
@@ -599,6 +588,6 @@
             if (urlParams.get('status') === 'fail') showCancelModal(urlParams.get('message') || "결제에 실패했습니다.");
         });
     </script>
-<script src="/static/globalWholesale.js?v=129.0"></script>
+<script src="/static/globalWholesale.js?v=135.0"></script>
 </body>
 </html>

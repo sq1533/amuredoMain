@@ -11,7 +11,7 @@
     
     <!-- 전역 메인 폰트 Pretendard 연결 -->
     <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
-    <link rel="stylesheet" href="/static/style.css?v=129.0">
+    <link rel="stylesheet" href="/static/style.css?v=135.0">
     <!-- 🏁 에어비앤비 Lottie 애니메이션 웹 플레이어 라이브러리 추가 -->
     <script src="https://unpkg.com/@lottiefiles/lottie-player@latest/dist/lottie-player.js"></script>
     <style>
@@ -229,66 +229,25 @@
             display: block;
         }
 
-        /* 🏁 서비스 사용안내 모달 스타일 */
-        .guide-modal {
-            display: none;
-            position: fixed;
-            z-index: 10000;
-            left: 0;
-            top: 0;
-            width: 100%;
-            height: 100%;
-            overflow: auto;
-            background-color: rgba(14, 58, 91, 0.4);
-            backdrop-filter: blur(8px);
-            -webkit-backdrop-filter: blur(8px);
-            align-items: center;
-            justify-content: center;
-        }
-        .guide-modal.open {
-            display: flex;
-            animation: guideModalFadeIn 0.3s ease-out forwards;
-        }
-        @keyframes guideModalFadeIn {
-            from { opacity: 0; }
-            to { opacity: 1; }
-        }
+        /* 🏁 서비스 사용안내 모달 스타일 (공통 팝업 스타일은 style.css 참조) */
         .guide-modal-content {
-            background-color: #fff;
-            padding: 30px;
-            border-radius: 16px;
             width: 90%;
             max-width: 650px;
-            box-shadow: 0 25px 60px rgba(14, 58, 91, 0.18);
-            box-sizing: border-box;
-            position: relative;
             max-height: 85vh;
             display: flex;
             flex-direction: column;
-            animation: guideModalSlideUp 0.3s cubic-bezier(0.25, 1, 0.5, 1) forwards;
-        }
-        @keyframes guideModalSlideUp {
-            from { transform: translateY(30px); }
-            to { transform: translateY(0); }
         }
         .close-guide-modal {
             position: absolute;
-            top: 20px;
-            right: 25px;
-            color: #888;
             font-size: 28px;
             font-weight: 700;
             cursor: pointer;
-            transition: color 0.2s ease;
             z-index: 10;
-        }
-        .close-guide-modal:hover {
-            color: #4A2E1B;
         }
         .guide-image-container {
             flex: 1;
             overflow-y: auto;
-            margin-top: 15px;
+            margin-top: 0;
             text-align: center;
         }
         .guide-image {
@@ -421,11 +380,10 @@
         </div>
     </div>
 
-    <!-- 🏁 서비스 이용안내 모달 팝업 -->
+    <!-- 🏁 서비스 이용안내 모달 팝업 (제목 없이 이미지만 노출) -->
     <div id="guideModal" class="guide-modal">
         <div class="guide-modal-content">
             <span class="close-guide-modal" id="btnCloseGuide">&times;</span>
-            <h3 style="font-size: 1.3rem; font-weight: 800; color: #4A2E1B; margin-top: 0; margin-bottom: 5px;">🧭 서비스 이용안내</h3>
             <div class="guide-image-container">
                 <img src="/static/img/howTo.webp" alt="서비스 이용안내 및 주의사항" class="guide-image" loading="lazy">
             </div>
@@ -641,6 +599,6 @@
             });
         });
     </script>
-    <script src="/static/globalWholesale.js?v=129.0"></script>
+    <script src="/static/globalWholesale.js?v=135.0"></script>
 </body>
 </html>

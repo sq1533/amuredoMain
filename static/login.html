@@ -9,7 +9,7 @@
     <link rel="icon" href="/static/img/icon.webp" type="image/webp">
     <!-- 전역 메인 폰트: 프리텐다드(Pretendard) 연결 -->
     <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
-    <link rel="stylesheet" href="/static/style.css?v=129.0">
+    <link rel="stylesheet" href="/static/style.css?v=135.0">
     <style>
 /* Global Grid based Login/Register */
 
@@ -326,16 +326,6 @@
             <a id="switchRegisterBtn" href="/register" class="switch-auth-btn">회원가입</a>
         </div>
 
-    <!-- 🏁 커스텀 팝업 (모달) UI (이원화 통합 공통 제어) -->
-    <div id="customModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 9999; justify-content: center; align-items: center; backdrop-filter: blur(3px);">
-        <div style="background: white; padding: clamp(24px, 5vw, 40px) clamp(20px, 4vw, 30px); border-radius: clamp(12px, 2vw, 16px); box-shadow: 0 15px 40px rgba(0,0,0,0.2); width: clamp(280px, 80vw, 380px); text-align: center; transform: translateY(-20px); animation: modalFadeIn 0.3s forwards;">
-            <div id="modalIcon" style="font-size: 2.5rem; margin-bottom: 15px;">👋</div>
-            <div id="modalTitle" style="font-size: 1.3rem; font-weight: 800; color: #4A2E1B; margin-bottom: 10px;">알림</div>
-            <div id="modalMessage" style="font-size: 0.95rem; color: #666; margin-bottom: 30px; line-height: 1.5; word-break: keep-all;">메시지 내용</div>
-            <button id="modalConfirmBtn" style="width: 100%; padding: clamp(10px, 2vw, 14px); background: #4A2E1B; color: white; border: none; border-radius: clamp(6px, 1vw, 8px); font-size: 1.05rem; font-weight: bold; cursor: pointer; transition: background 0.3s;">확인</button>
-        </div>
-    </div>
-
     <!-- 회원가입 뷰 -->
     <script>
         document.addEventListener("DOMContentLoaded", () => {
@@ -354,35 +344,10 @@
                 }
             }
 
-            // 1. 공통 모달 함수
+            // 1. 공통 모달 함수 (전역 팝업 엔진 연동)
             function showModal(type, title, message, callback) {
-                const modal = document.getElementById('customModal');
-                const icon = document.getElementById('modalIcon');
-                const titleEl = document.getElementById('modalTitle');
-                const messageEl = document.getElementById('modalMessage');
-                const confirmBtn = document.getElementById('modalConfirmBtn');
-
-                if (type === 'success') {
-                    icon.textContent = '✓';
-                    titleEl.style.color = '#4A2E1B';
-                    confirmBtn.style.background = '#4A2E1B';
-                } else {
-                    icon.textContent = '!';
-                    titleEl.style.color = '#d32f2f';
-                    confirmBtn.style.background = '#d32f2f';
-                }
-
-                titleEl.textContent = title;
-                messageEl.innerHTML = message;
-                modal.style.display = 'flex';
-
-                const newBtn = confirmBtn.cloneNode(true);
-                confirmBtn.parentNode.replaceChild(newBtn, confirmBtn);
-
-                newBtn.addEventListener('click', () => {
-                    modal.style.display = 'none';
-                    if (callback) callback();
-                });
+                const cleanMsg = String(message || "").replace(/<br\s*\/?>/gi, "\n");
+                window.showAmuredoAlert(cleanMsg, title, callback);
             }
 
             // [🏁 소셜 로그인 콜백 예외 상황 처리]
@@ -538,6 +503,6 @@
             }
         });
     </script>
-    <script src="/static/globalWholesale.js?v=129.0"></script>
+    <script src="/static/globalWholesale.js?v=135.0"></script>
 </body>
 </html>

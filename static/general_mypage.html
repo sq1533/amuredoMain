@@ -21,7 +21,7 @@
     
     <!-- 전역 메인 폰트 Pretendard 연결 -->
     <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
-    <link rel="stylesheet" href="/static/style.css?v=129.0">
+    <link rel="stylesheet" href="/static/style.css?v=135.0">
     <style>
         .mypage-wrapper {
             display: flex;
@@ -267,52 +267,66 @@
                 })
                 .catch(err => {
                     console.error("마이페이지 로드 실패:", err);
-                    alert("회원 정보를 불러오지 못했습니다. 다시 로그인해 주세요.");
-                    location.href = "/login";
+                    window.showAmuredoAlert("회원 정보를 불러오지 못했습니다. 다시 로그인해 주세요.", "알림", () => {
+                        location.href = "/login";
+                    });
                 });
 
             // 2. 실시간 로그아웃 기동
             btnLogout.addEventListener("click", () => {
-                if (confirm("로그아웃 하시겠습니까?")) {
-                    fetch("/api/user/logout")
-                        .then(res => res.json())
-                        .then(data => {
-                            if (data.status === "success") {
-                                location.href = "/"; // 메인 홈으로 안전하게 튕겨보내기
-                            } else {
-                                alert("로그아웃 처리 중 에러가 발생했습니다.");
-                            }
-                        })
-                        .catch(err => {
-                            console.error("로그아웃 에러:", err);
-                            location.href = "/";
-                        });
-                }
+                window.showAmuredoConfirm({
+                    title: "로그아웃",
+                    message: "로그아웃 하시겠습니까?",
+                    keepText: "취소",
+                    leaveText: "로그아웃",
+                    onLeave: () => {
+                        fetch("/api/user/logout")
+                            .then(res => res.json())
+                            .then(data => {
+                                if (data.status === "success") {
+                                    location.href = "/";
+                                } else {
+                                    window.showAmuredoAlert("로그아웃 처리 중 에러가 발생했습니다.", "오류");
+                                }
+                            })
+                            .catch(err => {
+                                console.error("로그아웃 에러:", err);
+                                location.href = "/";
+                            });
+                    }
+                });
             });
 
             // 3. 실시간 회원탈퇴 기동
             btnWithdraw.addEventListener("click", () => {
-                if (confirm("정말로 탈퇴하시겠습니까?\n탈퇴 시 기존 장바구니 내역 및 회원 정보가 만료 처리됩니다.")) {
-                    fetch("/api/user/general/withdraw", {
-                        method: "POST"
-                    })
-                        .then(res => res.json())
-                        .then(data => {
-                            if (data.status === "success") {
-                                alert(data.message);
-                                location.href = "/";
-                            } else {
-                                alert(data.message || "탈퇴 처리 중 에러가 발생했습니다.");
-                            }
+                window.showAmuredoConfirm({
+                    title: "회원 탈퇴",
+                    message: "정말로 탈퇴하시겠습니까?\n탈퇴 시 기존 장바구니 내역 및 회원 정보가 만료 처리됩니다.",
+                    keepText: "취소",
+                    leaveText: "회원 탈퇴",
+                    onLeave: () => {
+                        fetch("/api/user/general/withdraw", {
+                            method: "POST"
                         })
-                        .catch(err => {
-                            console.error("회원탈퇴 에러:", err);
-                            alert("시스템 에러가 발생했습니다. 잠시 후 다시 시도해 주세요.");
-                        });
-                }
+                            .then(res => res.json())
+                            .then(data => {
+                                if (data.status === "success") {
+                                    window.showAmuredoAlert(data.message, "회원 탈퇴 완료", () => {
+                                        location.href = "/";
+                                    });
+                                } else {
+                                    window.showAmuredoAlert(data.message || "탈퇴 처리 중 에러가 발생했습니다.", "오류");
+                                }
+                            })
+                            .catch(err => {
+                                console.error("회원탈퇴 에러:", err);
+                                window.showAmuredoAlert("시스템 에러가 발생했습니다. 잠시 후 다시 시도해 주세요.", "오류");
+                            });
+                    }
+                });
             });
         });
     </script>
-    <script src="/static/globalWholesale.js?v=129.0"></script>
+    <script src="/static/globalWholesale.js?v=135.0"></script>
 </body>
 </html>

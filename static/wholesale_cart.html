@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>도매 파트너 장바구니 - 아무래도 안경</title>
     <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
-    <link rel="stylesheet" href="/static/style.css?v=129.0">
+    <link rel="stylesheet" href="/static/style.css?v=135.0">
     <style>
         .cart-container {
             width: 100% !important;
@@ -493,44 +493,13 @@
 
             // 🏁 장바구니 상품 삭제 커스텀 모달 로직
             function showDeleteModal(itemName, onConfirm) {
-                // 기존 모달 제거
-                const oldModal = document.getElementById("deleteModal");
-                if (oldModal) oldModal.remove();
-
-                const modal = document.createElement("div");
-                modal.id = "deleteModal";
-                modal.className = "ws-modal-overlay";
-                modal.style.display = "flex"; // 클래스 기본값이 none이므로 flex로 변경
-
-                modal.innerHTML = `
-                    <div class="ws-modal-content">
-                        <div style="font-size: 3.5rem; margin-bottom: 20px;">🗑️</div>
-                        <div style="font-size: 1.3rem; font-weight: 800; color: #333; margin-bottom: 10px;">상품을 삭제할까요?</div>
-                        <div style="font-size: 0.95rem; color: #888; margin-bottom: 30px; line-height: 1.5;">
-                            장바구니에서 [${itemName}] 상품을 정말로 삭제하시겠습니까?
-                        </div>
-                        <div style="display: flex; gap: 12px;">
-                            <button id="modalCancel" style="flex: 1; padding: 14px; border: 1px solid #ddd; background: #fff; color: #666; border-radius: 12px; font-weight: 600; cursor: pointer;">취소</button>
-                            <button id="modalConfirm" style="flex: 1; padding: 14px; border: none; background: #dc3545; color: #fff; border-radius: 12px; font-weight: 600; cursor: pointer;">삭제할게요</button>
-                        </div>
-                    </div>
-                `;
-
-                document.body.appendChild(modal);
-
-                const closeModal = () => {
-                    modal.style.opacity = "0";
-                    setTimeout(() => modal.remove(), 300);
-                };
-
-                modal.querySelector("#modalCancel").onclick = closeModal;
-                modal.querySelector("#modalConfirm").onclick = () => {
-                    onConfirm();
-                    closeModal();
-                };
-                
-                // 배경 클릭 시 닫기
-                modal.onclick = (e) => { if(e.target === modal) closeModal(); };
+                window.showAmuredoConfirm({
+                    title: "상품을 삭제할까요?",
+                    message: `장바구니에서 [${itemName}] 상품을 정말로 삭제하시겠습니까?`,
+                    keepText: "취소",
+                    leaveText: "삭제",
+                    onLeave: onConfirm
+                });
             }
 
             // 개별 아이템 수량 업데이트 및 실시간 동기화
@@ -560,6 +529,6 @@
             });
         });
     </script>
-<script src="/static/globalWholesale.js?v=129.0"></script>
+<script src="/static/globalWholesale.js?v=135.0"></script>
 </body>
 </html>

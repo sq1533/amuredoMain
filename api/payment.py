@@ -1208,19 +1208,6 @@ async def process_booking_success(
             booking_ref = rtdb.reference(f"booking/{safe_email}/{booking_id}")
             booking_ref.update({"status": status_text})
 
-            try:
-                bdata = booking_ref.get()
-                if bdata:
-                    r_date = bdata.get("reservedDate")
-                    r_time = bdata.get("reservedTime")
-                    if r_date and r_time:
-                        review_doc_id = f"{r_date}_{r_time}"
-                        review_ref = db_fs.collection("fitting_reviews").document(review_doc_id)
-                        if review_ref.get().exists:
-                            review_ref.update({"is_purchased": True})
-            except Exception as re_err:
-                print(f"🔥 결제 완료 후 리뷰 상태 업데이트 실패: {re_err}")
-
         f_item_name = "안경 상품"
         if len(paid_items_ids) > 0:
             try:
@@ -1874,9 +1861,6 @@ async def create_review(request: Request):
             review_ref = db_fs.collection("fitting_reviews").document(review_doc_id)
             if review_ref.get().exists:
                 return (400, "이미 해당 예약에 대한 후기가 등록되어 있습니다.")
-            payments_ref = rtdb.reference(f"booking_payments/{booking_id}")
-            payments_data = payments_ref.get()
-            is_purchased = payments_data is not None
             review_data = {
                 "bookingId": booking_id,
                 "customerName": customer_name,
@@ -1885,7 +1869,6 @@ async def create_review(request: Request):
                 "reservedTime": reserved_time,
                 "content": content.strip(),
                 "rating": rating,
-                "is_purchased": is_purchased,
                 "created_at": datetime.now().isoformat()
             }
             review_ref.set(review_data)
@@ -1964,7 +1947,6 @@ def get_fitting_reviews(limit: int = 30):
                 "reservedTime": data.get("reservedTime"),
                 "content": data.get("content"),
                 "rating": data.get("rating"),
-                "is_purchased": data.get("is_purchased", False),
                 "created_at": data.get("created_at")
             })
             

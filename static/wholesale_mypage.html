@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>도매 파트너 마이페이지 - 아무래도 안경</title>
     <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
-    <link rel="stylesheet" href="/static/style.css?v=129.0">
+    <link rel="stylesheet" href="/static/style.css?v=135.0">
     <style>
         .mypage-container {
             max-width: 600px;
@@ -256,22 +256,15 @@
                         .then(res => res.json())
                         .then(logoutData => {
                             if (logoutData.status === 'success') {
-                                const modal = document.getElementById('customGlobalLogoutModal');
-                                if (modal) {
-                                    modal.style.display = 'flex';
-                                    document.getElementById('globalModalConfirmBtn2').onclick = () => {
-                                        window.location.href = '/';
-                                    };
-                                } else {
-                                    alert("로그아웃 되었습니다.");
+                                window.showAmuredoAlert("안전하게 로그아웃 되었습니다.\n메인 화면으로 이동합니다.", "로그아웃 완료", () => {
                                     window.location.href = '/';
-                                }
+                                });
                             }
                         });
                 });
             }
         });
     </script>
-<script src="/static/globalWholesale.js?v=129.0"></script>
+<script src="/static/globalWholesale.js?v=135.0"></script>
 </body>
 </html>

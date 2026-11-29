@@ -17,6 +17,89 @@ window.formatPhoneNumber = function(phone) {
     return phone;
 };
 
+// 🏁 전역 팝업 이모티콘 완전 제거 유틸리티 (오직 텍스트만 노출)
+window.stripPopupEmojis = function(str) {
+    if (str === undefined || str === null) return "";
+    return String(str)
+        .replace(/[\p{Emoji_Presentation}\p{Extended_Pictographic}\uFE0F\u200D]/gu, "")
+        .replace(/[👋🔒🛒🗑️⚠️🧭🚨🔄🔔📅🏦📦]/g, "")
+        .trim();
+};
+
+// 🏁 전역 공통 팝업 DOM 빌더 (상단 10% 포인트 컬러, 중앙 고정, 이모티콘 없음)
+function _mountAmuredoPopup(id, title, message, buttons) {
+    const old = document.getElementById(id);
+    if (old) old.remove();
+
+    const overlay = document.createElement("div");
+    overlay.id = id;
+    overlay.className = "amuredo-popup-overlay open";
+    overlay.style.display = "flex";
+
+    const card = document.createElement("div");
+    card.className = "amuredo-popup-card";
+
+    const titleEl = document.createElement("div");
+    titleEl.className = "amuredo-popup-title";
+    titleEl.textContent = window.stripPopupEmojis(title) || "알림";
+
+    const msgEl = document.createElement("div");
+    msgEl.className = "amuredo-popup-message";
+    msgEl.textContent = window.stripPopupEmojis(message);
+
+    if (Array.isArray(buttons) && buttons.length > 0) {
+        const actions = document.createElement("div");
+        actions.className = "amuredo-popup-actions";
+
+        buttons.forEach(cfg => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = cfg.className;
+            btn.textContent = window.stripPopupEmojis(cfg.text);
+            btn.onclick = () => {
+                overlay.remove();
+                if (typeof cfg.onClick === "function") cfg.onClick();
+            };
+            actions.appendChild(btn);
+        });
+
+        card.append(titleEl, msgEl, actions);
+    } else {
+        msgEl.style.setProperty("margin-bottom", "4px", "important");
+        card.append(titleEl, msgEl);
+    }
+
+    overlay.appendChild(card);
+    document.body.appendChild(overlay);
+}
+
+window.showAmuredoLoadingPopup = function(message = "처리 중입니다.\n잠시만 기다려 주세요.", title = "처리 중") {
+    _mountAmuredoPopup("amuredoGlobalAlertModal", title, message, []);
+};
+
+window.hideAmuredoLoadingPopup = function() {
+    const old = document.getElementById("amuredoGlobalAlertModal");
+    if (old) old.remove();
+};
+
+window.showAmuredoAlert = function(message, title = "알림", onConfirm = null) {
+    _mountAmuredoPopup("amuredoGlobalAlertModal", title, message, [
+        { text: "확인", className: "amuredo-btn-keep", onClick: onConfirm }
+    ]);
+};
+
+window.showAmuredoConfirm = function(options = {}) {
+    const keepBtn = { text: options.keepText || "취소", className: "amuredo-btn-keep", onClick: options.onKeep };
+    const leaveBtn = { text: options.leaveText || "확인", className: "amuredo-btn-leave", onClick: options.onLeave };
+    const btns = options.keepFirst === false ? [leaveBtn, keepBtn] : [keepBtn, leaveBtn];
+    _mountAmuredoPopup("amuredoGlobalConfirmModal", options.title || "확인", options.message || "", btns);
+};
+
+// 브라우저 기본 alert() 호출도 전역 커스텀 팝업으로 자동 연결
+window.alert = function(msg) {
+    window.showAmuredoAlert(msg, "알림");
+};
+
 document.addEventListener("DOMContentLoaded", () => {
     // 🏁 전역 공통 역할 획득 유틸리티
     const getRoleFromCookie = () => {
@@ -334,8 +417,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (oldMobileBar) oldMobileBar.remove();
         const oldMobileStyle = document.getElementById("mobileBottomNavStyles");
         if (oldMobileStyle) oldMobileStyle.remove();
-        const oldLogoutModal = document.getElementById("customGlobalLogoutModal");
-        if (oldLogoutModal) oldLogoutModal.remove();
+
 
         let mobileNavItemsHTML = "";
         if (role === "general") {
@@ -514,40 +596,11 @@ document.addEventListener("DOMContentLoaded", () => {
                 .bottom-nav-item:active {
                     transform: scale(0.95);
                 }
-                .ws-modal-overlay {
-                    display: none; position: fixed; top: 0; left: 0;
-                    width: 100%; height: 100%; background: rgba(0,0,0,0.5);
-                    z-index: 11000; justify-content: center; align-items: center;
-                    backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px);
-                }
-                .ws-modal-content {
-                    background: white; padding: 40px 30px; border-radius: 20px;
-                    box-shadow: 0 20px 50px rgba(0,0,0,0.3); width: 320px; text-align: center;
-                    transform: translateY(-20px); animation: wsModalFadeIn 0.3s forwards;
-                }
-                .ws-btn-primary {
-                    width: 100%; padding: 15px; background: #4A2E1B; color: white;
-                    border: none; border-radius: 10px; font-size: 1.1rem; font-weight: bold;
-                    cursor: pointer; transition: all 0.2s;
-                }
-                .ws-btn-primary:hover { background: #362113; transform: translateY(-2px); }
                 @keyframes menuFadeIn {
                     from { opacity: 0; transform: translateY(-10px); }
                     to { opacity: 1; transform: translateY(0); }
                 }
-                @keyframes wsModalFadeIn {
-                    to { opacity: 1; transform: translateY(0); }
-                }
             </style>
-
-            <div id="customGlobalLogoutModal" class="ws-modal-overlay">
-                <div class="ws-modal-content">
-                    <div style="font-size: 2.5rem; margin-bottom: 15px;">👋</div>
-                    <div style="font-size: 1.3rem; font-weight: 800; color: #4A2E1B; margin-bottom: 10px;">로그아웃 완료</div>
-                    <div style="font-size: 0.95rem; color: #666; margin-bottom: 30px; line-height: 1.5;">안전하게 로그아웃 되었습니다.<br>메인 화면으로 이동합니다.</div>
-                    <button id="globalModalConfirmBtn2" class="ws-btn-primary">확인</button>
-                </div>
-            </div>
         `;
 
         const appContainer = document.querySelector('.app-container') || document.body;
@@ -689,17 +742,11 @@ document.addEventListener("DOMContentLoaded", () => {
                     fetch('/api/user/logout')
                         .then(res => res.json())
                         .then(logoutData => {
-                            if(logoutData.status === 'success') {
+                            if (logoutData.status === 'success') {
                                 sessionStorage.removeItem("initialCartState");
-                                const modal = document.getElementById('customGlobalLogoutModal');
-                                if (modal) {
-                                    modal.style.display = 'flex';
-                                    document.getElementById('globalModalConfirmBtn2').onclick = () => {
-                                        window.location.href = '/';
-                                    };
-                                } else {
+                                window.showAmuredoAlert("안전하게 로그아웃 되었습니다.\n메인 화면으로 이동합니다.", "로그아웃 완료", () => {
                                     window.location.href = '/';
-                                }
+                                });
                             }
                         });
                 };
@@ -835,12 +882,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
             // 기존 .ws-modal-overlay 의 display: none 속성이 영향을 주지 않도록 인라인 스타일을 통해 display: flex !important 와 absolute 레이아웃을 강력하게 강제합니다.
             const signupModalHTML = `
-                <div id="globalSignupSuccessModal" style="display: flex !important; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.3); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); z-index: 999999 !important; justify-content: center; align-items: center; opacity: 1; transition: opacity 0.4s ease;">
-                    <div style="background: #ffffff; padding: 35px 45px; border-radius: 16px; width: 300px; text-align: center; box-shadow: 0 20px 50px rgba(14, 58, 91, 0.15); animation: wsModalFadeIn 0.3s forwards; box-sizing: border-box;">
-                        <div style="font-size: 1.25rem; font-weight: 800; color: #4A2E1B; margin-bottom: 14px; text-align: center; letter-spacing: -0.5px;">
-                            회원가입 완료
-                        </div>
-                        <div style="font-size: 0.95rem; color: #555; line-height: 1.6; text-align: center; white-space: pre-line; word-break: keep-all;">${contentText}</div>
+                <div id="globalSignupSuccessModal" class="amuredo-popup-overlay open" style="display: flex !important; opacity: 1; transition: opacity 0.4s ease;">
+                    <div class="amuredo-popup-card">
+                        <div class="amuredo-popup-title">회원가입 완료</div>
+                        <div class="amuredo-popup-message" style="margin-bottom: 0 !important;">${contentText}</div>
                     </div>
                 </div>
             `;
