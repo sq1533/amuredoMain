@@ -85,16 +85,16 @@ document.addEventListener("DOMContentLoaded", () => {
                 });
             }
 
-            // 🏁 [수정] 통합 상세 이미지 섹션 동적 렌더링 (sort_urls -> details -> models -> info)
+            // 🏁 [수정] 통합 상세 이미지 섹션 동적 렌더링 (sort_urls -> models -> paths -> info)
             const detailImagesSection = document.getElementById("detailImagesSection");
             const detailSortImagesContainer = document.getElementById("detailSortImagesContainer");
-            const detailProductImg = document.getElementById("detailProductImg");
+            const detailProductImagesContainer = document.getElementById("detailProductImagesContainer");
             const detailModelImagesContainer = document.getElementById("detailModelImagesContainer");
 
             if (detailImagesSection) {
                 detailImagesSection.style.display = 'block'; // 상세 이미지 섹션 노출 개시
 
-                // 공통 이미지 배열 렌더링 헬퍼 (sort 조건부 이미지 및 모델 이미지 공용)
+                // 공통 이미지 배열 렌더링 헬퍼 (sort 조건부 이미지, 모델 이미지, 상품 paths 이미지 공용)
                 const renderVerticalImageList = (container, urls, altPrefix) => {
                     if (!container) return;
                     container.innerHTML = "";
@@ -104,6 +104,9 @@ document.addEventListener("DOMContentLoaded", () => {
                         imgEl.src = String(imgUrl).trim();
                         imgEl.alt = `${altPrefix} ${index + 1}`;
                         imgEl.loading = 'lazy';
+                        imgEl.style.width = '100%';
+                        imgEl.style.display = 'block';
+                        imgEl.style.height = 'auto';
                         container.appendChild(imgEl);
                     });
                     container.style.display = validUrls.length > 0 ? 'block' : 'none';
@@ -115,14 +118,11 @@ document.addEventListener("DOMContentLoaded", () => {
                 // 1) 모델 이미지 리스트 (item_ato 또는 item 컬렉션 > {itemID} > model(list) 세로 스크롤 나열)
                 renderVerticalImageList(detailModelImagesContainer, data.model || data.models, "모델 이미지");
 
-                // 2) 상품별 고유 상세 이미지
-                if (data.details && data.details.trim() !== "") {
-                    detailProductImg.src = data.details;
-                    detailProductImg.style.display = 'block';
-                } else {
-                    detailProductImg.removeAttribute('src');
-                    detailProductImg.style.display = 'none';
-                }
+                // 2) 상품별 상세 이미지 리스트 (item_ato 또는 item 컬렉션 > {itemID} > paths(list) 세로 배치 나열)
+                const productDetailPaths = Array.isArray(data.paths)
+                    ? data.paths.filter(u => u && String(u).trim() && String(u).trim() !== "/static/img/ready.webp")
+                    : [];
+                renderVerticalImageList(detailProductImagesContainer, productDetailPaths, "상품 상세 정보");
 
                 // 3) B2B/B2C 공통 사이즈 스펙 정보 (info + size 데이터 바인딩)
                 const detailInfoSection = document.getElementById("detailInfoSection");

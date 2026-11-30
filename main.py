@@ -494,9 +494,7 @@ def get_item_detail(request: Request, item_id: str):
             "code": code_val,      
             # 상세 페이지 룩북 전용 모델 배열 (item_ato 또는 item 문서의 model 필드)
             "model": models,
-            "models": models,      
-            # 상세 이미지 데이터 추가
-            "details": data.get("details", ""),
+            "models": models,
             # 🏁 신규 추가: code 컬렉션의 size 데이터 연동
             "size": size_val,
             # 🏁 신규 추가: 제조사, 제조국, 원료 데이터 연동
