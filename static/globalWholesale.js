@@ -123,7 +123,7 @@ document.addEventListener("DOMContentLoaded", () => {
         } else if (role === "general") {
             rightNavHTML = `
                 <button class="nav-switch-btn" onclick="location.href='/general/cart'" style="position: relative; display: inline-flex; align-items: center; justify-content: center; padding: 0 4px;" title="Cart"><span class="material-icons" style="font-size: 1.45rem;">local_mall</span><span class="cart-count-badge" id="pcHeaderCartBadge" style="display: none; position: absolute; top: -5px; right: -5px;">0</span></button>
-                <button class="nav-switch-btn" onclick="location.href='/general/bookings'" style="display: inline-flex; align-items: center; justify-content: center; padding: 0 4px;" title="예약 확인"><span class="material-icons" style="font-size: 1.45rem;">event_note</span></button>
+                <button class="nav-switch-btn" onclick="location.href='/general/orders'" style="display: inline-flex; align-items: center; justify-content: center; padding: 0 4px;" title="주문 내역"><span class="material-icons" style="font-size: 1.45rem;">receipt_long</span></button>
                 <button class="nav-switch-btn" onclick="location.href='/general/mypage'" style="display: inline-flex; align-items: center; justify-content: center; padding: 0 4px;" title="My Page"><span class="material-icons" style="font-size: 1.45rem;">person</span></button>
                 <button class="nav-switch-btn globalLogoutBtnTrigger" style="color: #d32f2f; display: inline-flex; align-items: center; justify-content: center; padding: 0 4px;" title="Logout"><span class="material-icons" style="font-size: 1.45rem;">logout</span></button>
             `;
@@ -444,9 +444,9 @@ document.addEventListener("DOMContentLoaded", () => {
                     </div>
                     <span>장바구니</span>
                 </a>
-                <a href="/general/bookings" class="bottom-nav-item">
-                    <span class="material-icons">event_note</span>
-                    <span>예약현황</span>
+                <a href="/general/orders" class="bottom-nav-item">
+                    <span class="material-icons">receipt_long</span>
+                    <span>주문내역</span>
                 </a>
                 <a href="/general/mypage" class="bottom-nav-item">
                     <span class="material-icons">person</span>

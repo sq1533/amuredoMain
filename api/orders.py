@@ -394,7 +394,7 @@ async def kakaopay_ready(request: Request):
             return JSONResponse(status_code=400, content={"status": "error", "message": amount_error})
 
         # 주문 성격 구분 (BKORD 시작 = 피팅 주문)
-        order_type = "booking" if order_id.startswith("BKORD") else "wholesale"
+        order_type = "general" if order_id.startswith("GORD") else "wholesale"
 
         url = "https://open-api.kakaopay.com/online/v1/payment/ready"
         headers = {
@@ -403,8 +403,8 @@ async def kakaopay_ready(request: Request):
         }
 
         base_url = get_base_url(request)
-        if order_type == "booking":
-            approval_url = f"{base_url}/api/payment/booking_success?orderNo={order_id}"
+        if order_type == "general":
+            approval_url = f"{base_url}/api/payment/general_order_success?orderNo={order_id}"
         else:
             approval_url = f"{base_url}/api/payment/wholesale_success?orderNo={order_id}"
 
@@ -483,14 +483,14 @@ async def tosspay_ready(request: Request):
         if amount is None:
             return JSONResponse(status_code=400, content={"status": "error", "message": amount_error})
 
-        order_type = "booking" if order_id.startswith("BKORD") else "wholesale"
+        order_type = "general" if order_id.startswith("GORD") else "wholesale"
 
         url = "https://pay.toss.im/api/v2/payments"
         headers = {"Content-Type": "application/json"}
 
         base_url = get_base_url(request)
-        if order_type == "booking":
-            ret_url = f"{base_url}/api/payment/booking_success?orderNo={order_id}"
+        if order_type == "general":
+            ret_url = f"{base_url}/api/payment/general_order_success?orderNo={order_id}"
         else:
             ret_url = f"{base_url}/api/payment/wholesale_success?orderNo={order_id}"
 

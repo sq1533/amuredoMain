@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="아무래도 안경 온라인 주문 내역">
+    <meta property="og:image" content="/static/img/00_bn.jpg">
+    <title>주문 내역 - 아무래도 안경</title>
+    <link rel="icon" href="/static/img/icon.webp" type="image/webp">
+    <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+    <link rel="stylesheet" href="/static/style.css?v=138.0">
+    <link id="googleIconFontsCDN" rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons">
+    <style>
+        .orders-wrapper { max-width: 1000px; margin: 120px auto 80px; padding: 0 20px; }
+        .orders-title { font-size: 1.7rem; font-weight: 800; color: var(--color-walnut); margin-bottom: 8px; }
+        .orders-sub { color: var(--color-text-sub); font-size: var(--fs-sm); margin-bottom: 32px; }
+        .order-card { border: 1px solid var(--color-border); border-radius: 14px; padding: 22px; margin-bottom: 18px; background: #fff; }
+        .order-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+        .order-no { font-weight: 800; color: var(--color-text-primary); }
+        .order-date { color: var(--color-text-sub); font-size: var(--fs-s); margin-top: 4px; }
+        .order-status { font-size: var(--fs-s); font-weight: 700; padding: 6px 12px; border-radius: 999px; background: #f2f4f7; color: #475467; white-space: nowrap; }
+        .order-status.paid { background: #ecfdf3; color: #067647; }
+        .order-status.requested { background: #fef3f2; color: #b42318; }
+        .order-items { margin: 18px 0 0; display: flex; flex-direction: column; gap: 10px; }
+        .order-item { display: flex; justify-content: space-between; gap: 12px; font-size: var(--fs-m); color: var(--color-text-primary); }
+        .order-item .price { color: var(--color-text-sub); white-space: nowrap; }
+        .order-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--color-border); flex-wrap: wrap; }
+        .order-total { font-weight: 800; font-size: 1.05rem; }
+        .order-actions { display: flex; gap: 8px; }
+        .order-actions button { padding: 9px 14px; border-radius: 8px; border: 1px solid #d0d5dd; background: #fff; font-weight: 700; font-size: var(--fs-s); cursor: pointer; }
+        .order-actions button:hover { background: #f9fafb; }
+        .orders-empty, .orders-loading { text-align: center; color: var(--color-text-sub); padding: 80px 0; }
+    </style>
+</head>
+<body>
+<header class="main-header" id="globalMainHeader">
+                <button class="menu-toggle-btn" id="menuToggleBtn" aria-label="메뉴 열기">
+                    <span class="hamburger-box"></span>
+                </button>
+                <div class="logo-wrapper">
+                    <img src="/static/img/logo.png" alt="amuredo Logo" class="logo" style="cursor: pointer;" onclick="location.href='/'">
+                </div>
+                <nav class="pc-nav-center" id="pcNavCenter">
+                    <button type="button" class="nav-switch-btn pc-brand-trigger" data-brand="amuredo" aria-expanded="false">
+                        <span>아무래도</span>
+                        <span class="nav-chevron" aria-hidden="true">▾</span>
+                    </button>
+                    <button type="button" class="nav-switch-btn pc-brand-trigger" data-brand="antioch" aria-expanded="false">
+                        <span>안티오크</span>
+                        <span class="nav-chevron" aria-hidden="true">▾</span>
+                    </button>
+                </nav>
+                <nav class="pc-nav-right" id="globalPcNavRight"></nav>
+                <div class="pc-subnav-bar" id="pcSubnavBar" aria-hidden="true">
+                    <div class="pc-subnav-group" data-brand-panel="amuredo">
+                        <button type="button" class="nav-switch-btn subnav-item-btn" onclick="location.href='/oxford'">옥스포드</button>
+                        <button type="button" class="nav-switch-btn subnav-item-btn" onclick="location.href='/denim'">데님</button>
+                        <button type="button" class="nav-switch-btn subnav-item-btn" onclick="location.href='/linen'">린넨</button>
+                    </div>
+                    <div class="pc-subnav-group" data-brand-panel="antioch">
+                        <button type="button" class="nav-switch-btn subnav-item-btn" onclick="location.href='/trench'">트렌치</button>
+                        <button type="button" class="nav-switch-btn subnav-item-btn" onclick="location.href='/ascot'">애스콧</button>
+                        <button type="button" class="nav-switch-btn subnav-item-btn" onclick="location.href='/uncon'">언컨</button>
+                        <button type="button" class="nav-switch-btn subnav-item-btn" onclick="location.href='/bolero'">볼레로</button>
+                        <button type="button" class="nav-switch-btn subnav-item-btn" onclick="location.href='/dublin'">더블린</button>
+                    </div>
+                </div>
+                <nav class="page-nav" id="pageNav">
+                    <button class="close-menu-btn" id="closeMenuBtn" aria-label="메뉴 닫기">✕</button>
+                    <ul class="nav-links">
+                        <li class="mobile-nav-group" data-mobile-brand="amuredo">
+                            <button type="button" class="nav-switch-btn mobile-brand-trigger" aria-expanded="false">
+                                <span>아무래도</span>
+                                <span class="mobile-nav-chevron" aria-hidden="true">▾</span>
+                            </button>
+                            <ul class="mobile-subnav-list">
+                                <li><button type="button" class="nav-switch-btn mobile-subnav-btn" onclick="location.href='/oxford'">옥스포드</button></li>
+                                <li><button type="button" class="nav-switch-btn mobile-subnav-btn" onclick="location.href='/denim'">데님</button></li>
+                                <li><button type="button" class="nav-switch-btn mobile-subnav-btn" onclick="location.href='/linen'">린넨</button></li>
+                            </ul>
+                        </li>
+                        <li class="mobile-nav-group" data-mobile-brand="antioch">
+                            <button type="button" class="nav-switch-btn mobile-brand-trigger" aria-expanded="false">
+                                <span>안티오크</span>
+                                <span class="mobile-nav-chevron" aria-hidden="true">▾</span>
+                            </button>
+                            <ul class="mobile-subnav-list">
+                                <li><button type="button" class="nav-switch-btn mobile-subnav-btn" onclick="location.href='/trench'">트렌치</button></li>
+                                <li><button type="button" class="nav-switch-btn mobile-subnav-btn" onclick="location.href='/ascot'">애스콧</button></li>
+                                <li><button type="button" class="nav-switch-btn mobile-subnav-btn" onclick="location.href='/uncon'">언컨</button></li>
+                                <li><button type="button" class="nav-switch-btn mobile-subnav-btn" onclick="location.href='/bolero'">볼레로</button></li>
+                                <li><button type="button" class="nav-switch-btn mobile-subnav-btn" onclick="location.href='/dublin'">더블린</button></li>
+                            </ul>
+                        </li>
+                        <li style="margin-top: 25px; border-top: 1px solid #4A2E1B; padding-top: 15px;">
+                            <button class="nav-switch-btn" id="sidebarSearchBtn" style="display: inline-flex; align-items: center; gap: 10px; color: #555; font-weight: 600;">
+                                <span class="material-icons" style="font-size: 1.45rem;">search</span>
+                                <span>Search</span>
+                            </button>
+                        </li>
+                    </ul>
+                </nav>
+                <div class="nav-overlay" id="navOverlay"></div>
+            </header>
+
+    <main class="orders-wrapper">
+        <h1 class="orders-title">주문 내역</h1>
+        <p class="orders-sub">온라인으로 주문하신 내역을 확인하고 취소·교환을 요청할 수 있습니다.</p>
+
+        <div id="ordersLoading" class="orders-loading">주문 내역을 불러오고 있습니다...</div>
+        <div id="ordersEmpty" class="orders-empty" style="display: none;">아직 주문 내역이 없습니다.</div>
+        <div id="ordersList"></div>
+    </main>
+
+<footer class="main-footer">
+                <hr class="footer-divider">
+                <div class="footer-info">
+                    <p class="footer-terms-wrap">
+                        <a href="/about" class="footer-terms-link">about us</a>
+                        <span style="color: #ccc; margin: 0 8px;">|</span>
+                        <a href="/contact" class="footer-terms-link" style="color: #000000 !important; font-weight: 700;">문의하기</a>
+                        <span style="color: #ccc; margin: 0 8px;">|</span>
+                        <a href="/static/terms.html" class="footer-terms-link">이용약관</a> 
+                        <span style="color: #ccc; margin: 0 8px;">|</span> 
+                        <a href="/static/privacy.html" class="footer-terms-link">개인정보처리방침</a>
+                    </p>
+                    <p>상호명 및 호스트 서비스 제공 : 주식회사 키제이</p>
+                    <p>대표 : 서명원 / 연락처 : 070-8064-4598</p>
+                    <p>email : amuredo_shop@naver.com</p>
+                    <p>서울시 관악구 난곡로 128, 1층</p>
+                    <p>사업자 등록 번호 : 257-87-03297</p>
+                    <p>통신판매업 신고 : 2026-서울관악-0029</p>
+                </div>
+            </footer>
+
+    <script src="/static/globalWholesale.js?v=138.0"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            const listEl = document.getElementById("ordersList");
+            const loadingEl = document.getElementById("ordersLoading");
+            const emptyEl = document.getElementById("ordersEmpty");
+
+            const statusClass = (status) => {
+                if (status === "결제 완료") return "paid";
+                if (status && status.includes("요청")) return "requested";
+                return "";
+            };
+
+            const formatWon = (value) => `₩${Number(value || 0).toLocaleString()}`;
+            const formatDate = (value) => {
+                if (!value) return "-";
+                const d = new Date(value);
+                if (isNaN(d.getTime())) return value;
+                const p = (n) => String(n).padStart(2, "0");
+                return `${d.getFullYear()}.${p(d.getMonth() + 1)}.${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+            };
+
+            function renderOrders(orders) {
+                loadingEl.style.display = "none";
+                if (!orders.length) {
+                    emptyEl.style.display = "block";
+                    return;
+                }
+                listEl.innerHTML = "";
+                orders.forEach(order => {
+                    const card = document.createElement("article");
+                    card.className = "order-card";
+
+                    const itemsHtml = (order.items || []).map(item => `
+                        <div class="order-item">
+                            <span>${item.name}</span>
+                            <span class="price">${formatWon(item.price)}</span>
+                        </div>
+                    `).join("");
+
+                    const canClaim = order.status === "결제 완료";
+                    card.innerHTML = `
+                        <div class="order-head">
+                            <div>
+                                <div class="order-no">주문번호 ${order.orderId}</div>
+                                <div class="order-date">${formatDate(order.createdAt)}</div>
+                            </div>
+                            <span class="order-status ${statusClass(order.status)}">${order.status || "-"}</span>
+                        </div>
+                        <div class="order-items">${itemsHtml || '<div class="order-item"><span>상품 정보 없음</span></div>'}</div>
+                        <div class="order-foot">
+                            <div class="order-total">합계 ${formatWon(order.amount)}</div>
+                            <div class="order-actions">
+                                ${canClaim ? `<button type="button" data-action="cancel">취소 요청</button>
+                                <button type="button" data-action="exchange">교환 요청</button>` : ""}
+                            </div>
+                        </div>
+                    `;
+
+                    card.querySelectorAll(".order-actions button").forEach(btn => {
+                        btn.addEventListener("click", () => requestClaim(order, btn.dataset.action));
+                    });
+                    listEl.appendChild(card);
+                });
+            }
+
+            function requestClaim(order, action) {
+                const isCancel = action === "cancel";
+                window.showAmuredoConfirm({
+                    title: isCancel ? "주문 취소 요청" : "교환 요청",
+                    message: `주문번호 ${order.orderId} 건을 ${isCancel ? "취소" : "교환"} 요청하시겠습니까?`,
+                    leaveText: "요청하기",
+                    onLeave: async () => {
+                        try {
+                            const res = await fetch(`/api/payment/general_order/${action}_request`, {
+                                method: "POST",
+                                headers: { "Content-Type": "application/json" },
+                                body: JSON.stringify({ orderId: order.orderId })
+                            });
+                            const data = await res.json();
+                            if (data.status === "success") {
+                                window.showAmuredoAlert(data.message, "접수 완료", () => location.reload());
+                            } else {
+                                window.showAmuredoAlert(data.message || "요청 처리에 실패했습니다.", "요청 실패");
+                            }
+                        } catch (err) {
+                            window.showAmuredoAlert("요청 처리 중 오류가 발생했습니다.", "요청 실패");
+                        }
+                    }
+                });
+            }
+
+            fetch("/api/payment/general_orders")
+                .then(res => res.json())
+                .then(data => {
+                    if (data.status !== "success") throw new Error(data.message || "주문 내역을 불러오지 못했습니다.");
+                    renderOrders(data.orders || []);
+                })
+                .catch(err => {
+                    loadingEl.style.display = "none";
+                    emptyEl.style.display = "block";
+                    emptyEl.textContent = err.message || "주문 내역을 불러오지 못했습니다.";
+                });
+        });
+    </script>
+</body>
+</html>

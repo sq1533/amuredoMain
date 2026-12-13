@@ -10,7 +10,7 @@
     <link rel="apple-touch-icon" href="/static/img/icon.webp">
     
     <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
-    <link rel="stylesheet" href="/static/style.css?v=137.0">
+    <link rel="stylesheet" href="/static/style.css?v=138.0">
     <style>
         .cart-container {
             width: 100% !important;
@@ -123,7 +123,7 @@
             color: #888;
             font-size: 1.1rem;
         }
-        /* 🏁 5개 제한 선택 예약 요약 영역 */
+        /* 🏁 5개 제한 선택 요약 영역 */
         .summary-section {
             border-top: 2px solid #4A2E1B;
             padding-top: 30px;
@@ -335,14 +335,13 @@
     
             <div class="summary-section" id="summarySection" style="display: none;">
                 <div class="summary-total">
-                    <span>선택된 피팅/구매 안경</span>
+                    <span>선택된 구매 안경</span>
                     <div>
                         <span id="selectedCount" class="count-num">0</span>
                         <span class="count-num" style="color: #aaa; font-weight: normal; font-size: 1.25rem;"> / 5개</span>
                     </div>
                 </div>
                 <div style="display: flex; gap: 10px; width: 100%; box-sizing: border-box;">
-                    <button class="order-btn" id="reserveBtn" style="flex: 1;" disabled>매장 피팅 예약</button>
                     <button class="order-btn" id="buyBtn" style="flex: 1; background-color: #333 !important; box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);" disabled>바로 구매하기</button>
                 </div>
             </div>
@@ -367,7 +366,7 @@
             const buyBtn = document.getElementById("buyBtn");
             const toastEl = document.getElementById("toastMsg");
 
-            let selectedItemIds = new Set(); // 현재 피팅 예약/구매에 선택된 상품 ID 세트
+            let selectedItemIds = new Set(); // 현재 주문에 선택된 상품 ID 세트
 
             // 1. 쿠키에서 일반 장바구니 데이터 로드
             function getCart() {
@@ -418,11 +417,11 @@
                 }, 2500);
             }
 
-            // 4. 예약 신청 상태바 및 활성화 제어
+            // 4. 주문 상태바 및 활성화 제어
             function updateSelectedIndicator(cart) {
                 selectedCountEl.textContent = selectedItemIds.size;
                 
-                // 1개라도 선택되었을 때만 예약 및 구매 버튼 활성화
+                // 1개라도 선택되었을 때만 구매 버튼 활성화
                 if (selectedItemIds.size > 0) {
                     reserveBtn.removeAttribute("disabled");
                     buyBtn.removeAttribute("disabled");
@@ -503,7 +502,7 @@
                 });
             }
 
-            // 6. 각 컨트롤러 이벤트 할당 및 5개 예약 한도 철통 방어
+            // 6. 각 컨트롤러 이벤트 할당 및 5개 선택 한도 방어
             function attachEvents(richCart) {
                 const cart = getCart();
 
@@ -517,7 +516,7 @@
                             if (selectedItemIds.size >= 5) {
                                 e.preventDefault();
                                 e.target.checked = false; // 체크 복구
-                                showToast("안경사 1:1 집중 피팅 컨설팅을 위해<br>1회 매장 방문 시 최대 5개까지만 예약이 가능합니다.");
+                                showToast("1회 주문 시 최대 5개까지만 선택할 수 있습니다.");
                                 return;
                             }
                             selectedItemIds.add(itemId);
@@ -560,23 +559,7 @@
             // 초기 로딩 구동
             renderCart();
 
-            // 8. 매장 피팅 예약하기 클릭 시 파라미터를 안고 예약서로 이동
-            reserveBtn.addEventListener("click", () => {
-                const cart = getCart();
-                const selectedItems = cart.filter(item => selectedItemIds.has(item.id));
-                if (selectedItems.length === 0) return;
-                
-                // 선택된 상품 ID 목록 수집
-                const selectedIds = selectedItems.map(item => item.id).join(",");
-                
-                localStorage.removeItem("order_type");
-                showToast("예약 신청서로 이동합니다...");
-                setTimeout(() => {
-                    location.href = `/general/reserve?items=${encodeURIComponent(selectedIds)}`;
-                }, 1000);
-            });
-
-            // 8-2. 상품 바로 구매하기 클릭 시 direct 모드를 심고 주문서로 다이렉트 이동
+            // 8. 상품 바로 구매하기 클릭 시 주문서로 이동
             buyBtn.addEventListener("click", () => {
                 const cart = getCart();
                 const selectedItems = cart.filter(item => selectedItemIds.has(item.id));
@@ -584,15 +567,14 @@
                 
                 const selectedIds = selectedItems.map(item => item.id).join(",");
                 
-                localStorage.setItem("order_type", "direct");
                 showToast("주문서 작성 페이지로 이동합니다...");
                 setTimeout(() => {
-                    location.href = `/general/booking_checkout?items=${encodeURIComponent(selectedIds)}`;
+                    location.href = `/general/checkout?items=${encodeURIComponent(selectedIds)}`;
                 }, 1000);
             });
         });
     </script>
-<script src="/static/globalWholesale.js?v=137.0"></script>
+<script src="/static/globalWholesale.js?v=138.0"></script>
 <footer class="main-footer">
                 <hr class="footer-divider">
                 <div class="footer-info">

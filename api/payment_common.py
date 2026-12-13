@@ -207,17 +207,18 @@ def _resolve_order_amount(email: str, order_id: str):
     """
     결제 준비 단계에서 사용할 금액을 가주문에 저장된 서버 계산값으로부터 조회합니다.
     (클라이언트가 전달한 금액은 신뢰하지 않습니다.)
+    일반 고객 주문(GORD)과 도매 주문(ws_orders)을 모두 지원합니다.
     반환: (금액, 오류 메시지)
     """
     if not order_id:
         return None, "주문번호가 누락되었습니다."
 
-    if order_id.startswith("BKORD"):
+    if order_id.startswith("GORD"):
         order_data = rtdb.reference(f"booking_orders/{order_id}").get()
         if not order_data:
             return None, "가주문 정보를 찾을 수 없습니다."
         owner = (order_data.get("customer") or {}).get("email")
-        if owner and owner != email:
+        if owner != email:
             return None, "주문 소유자가 일치하지 않습니다."
     else:
         safe_email = sanitize_email(email)

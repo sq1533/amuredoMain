@@ -24,10 +24,7 @@ document.addEventListener("DOMContentLoaded", () => {
     emailInput.addEventListener("input", updateSubmitBtnState);
     messageInput.addEventListener("input", updateSubmitBtnState);
 
-    // 🏁 [신규] 로그인 이메일 자동 삽입 및 예약 수정 템플릿 연동 엔진
-    const urlParams = new URLSearchParams(window.location.search);
-    const modifyBookingId = urlParams.get("modify_booking");
-
+    // 🏁 [신규] 로그인 이메일 자동 삽입
     fetch("/api/user/status")
         .then(res => res.json())
         .then(data => {
@@ -35,15 +32,6 @@ document.addEventListener("DOMContentLoaded", () => {
             if (data.user_email) {
                 emailInput.value = data.user_email;
                 // 이메일이 입력되었으므로 제출 가능 상태 갱신
-                updateSubmitBtnState();
-            }
-            
-            // 만약 예약 확인 페이지에서 '예약 수정' 클릭으로 들어온 경우
-            if (modifyBookingId) {
-                messageInput.value = `[매장 피팅 예약 수정 요청]\n- 예약번호: ${modifyBookingId}\n- 수정 요청 세부 사항 (매장/품목/일정 변경 등):\n  `;
-                messageInput.focus();
-                
-                // 가이드 양식이 채워졌으므로 즉시 폼 활성화 트리거
                 updateSubmitBtnState();
             }
         })

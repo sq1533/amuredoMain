@@ -6,7 +6,7 @@
     <title>결제 성공 - 아무래도 안경</title>
     <link rel="icon" href="/static/img/icon.webp" type="image/webp">
     <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
-    <link rel="stylesheet" href="/static/style.css?v=137.0">
+    <link rel="stylesheet" href="/static/style.css?v=138.0">
     <style>
         body {
             background: radial-gradient(circle at top, #162a45, #0a1424);
@@ -338,7 +338,7 @@
         <h1 class="success-title" id="successTitle">결제 성공</h1>
         <p class="success-desc" id="successDesc">
             고객님, 결제해 주셔서 대단히 감사합니다.<br>
-            피팅하신 상품이 정상적으로 주문 처리되었습니다.
+            주문하신 상품이 정상적으로 결제 처리되었습니다.
         </p>
 
         <!-- 디지털 영수증 -->
@@ -393,7 +393,7 @@
 
         <div class="btn-group">
             <a href="/" class="btn btn-primary">메인 화면으로 돌아가기</a>
-            <a href="/general/bookings" class="btn btn-secondary">내 예약 내역 확인하기</a>
+            <a href="/general/orders" class="btn btn-secondary">내 주문 내역 확인하기</a>
         </div>
     </div>
 </div>
@@ -407,13 +407,13 @@
             const receiptContent = document.getElementById("receiptContent");
 
             if (!orderId) {
-                document.getElementById("successDesc").textContent = "결제 완료 정보가 유실되었습니다. 예약 확인 내역에서 조회가 가능합니다.";
+                document.getElementById("successDesc").textContent = "결제 완료 정보가 유실되었습니다. 주문 내역에서 조회가 가능합니다.";
                 receiptLoader.style.display = "none";
                 return;
             }
 
             try {
-                const res = await fetch(`/api/payment/booking_order/${orderId}`);
+                const res = await fetch(`/api/payment/general_order/${orderId}`);
                 const data = await res.json();
 
                 if (res.status === 404 || data.status !== "success") {
@@ -441,7 +441,7 @@
                     }
                 } else {
                     document.getElementById("successTitle").textContent = "결제 성공";
-                    document.getElementById("successDesc").innerHTML = `<strong>${data.customerName} 고객님</strong>, 결제해 주셔서 대단히 감사합니다.<br>피팅하신 상품이 정상적으로 주문 완료되었습니다.`;
+                    document.getElementById("successDesc").innerHTML = `<strong>${data.customerName} 고객님</strong>, 결제해 주셔서 대단히 감사합니다.<br>주문하신 상품이 정상적으로 결제 완료되었습니다.`;
                     document.getElementById("vaccountInfoBox").style.display = "none";
                 }
 
@@ -482,7 +482,7 @@
 
             } catch (err) {
                 console.error("영수증 로드 에러:", err);
-                document.getElementById("successDesc").textContent = "결제 완료 정보 조회를 실패했습니다. 예약 확인 내역에서 확인을 부탁드립니다.";
+                document.getElementById("successDesc").textContent = "결제 완료 정보 조회를 실패했습니다. 주문 내역에서 확인을 부탁드립니다.";
                 receiptLoader.style.display = "none";
             }
 
@@ -497,7 +497,7 @@
             }
         });
     </script>
-<script src="/static/globalWholesale.js?v=137.0"></script>
+<script src="/static/globalWholesale.js?v=138.0"></script>
 <footer class="main-footer">
                 <hr class="footer-divider">
                 <div class="footer-info">

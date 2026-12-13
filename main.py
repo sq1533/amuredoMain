@@ -26,7 +26,7 @@ from firebase_admin import credentials, firestore
 from starlette.concurrency import run_in_threadpool
 from starlette.middleware.sessions import SessionMiddleware
 
-from api.bookings import router as booking_router
+from api.general_orders import router as general_order_router
 from api.orders import router as order_router
 from api.payment_fail import router as payment_fail_router
 from api.user import router as user_router
@@ -77,7 +77,7 @@ app.add_middleware(SessionMiddleware, secret_key=session_secret, https_only=IS_P
 # 🏁 API 라우터 등록
 app.include_router(user_router, prefix="/api/user", tags=["wholesale_user"])
 app.include_router(order_router, prefix="/api/payment", tags=["wholesale_order"])
-app.include_router(booking_router, prefix="/api/payment", tags=["booking"])
+app.include_router(general_order_router, prefix="/api/payment", tags=["general_order"])
 app.include_router(payment_fail_router, prefix="/api/payment", tags=["payment_callback"])
 
 # ---------------------------------------------------------
@@ -88,7 +88,7 @@ app.include_router(payment_fail_router, prefix="/api/payment", tags=["payment_ca
 CSRF_SAFE_METHODS = {"GET", "HEAD", "OPTIONS", "TRACE"}
 CSRF_EXEMPT_PATHS = {
     "/api/payment/wholesale_success",
-    "/api/payment/booking_success",
+    "/api/payment/general_order_success",
     "/api/payment/danal_fail",
     "/api/payment/fail",
 }
@@ -285,25 +285,11 @@ def serve_contact_page():
 def serve_partners_page():
     return _serve_static_html("partners.html", "<h1>Partners 템플릿(partners.html)을 찾을 수 없습니다.</h1>")
 
-@app.get("/general/reserve", response_class=HTMLResponse)
-def serve_reserve_page():
-    return _serve_static_html("reserve.html", "<h1>예약하기 템플릿(reserve.html)을 찾을 수 없습니다.</h1>")
-
-@app.get("/general/booking_success", response_class=HTMLResponse)
-def serve_booking_success_page():
-    return _serve_static_html("booking_success.html", "<h1>예약 완료 템플릿(booking_success.html)을 찾을 수 없습니다.</h1>")
-
-@app.get("/general/bookings", response_class=HTMLResponse)
-def serve_bookings_page(request: Request):
+@app.get("/general/orders", response_class=HTMLResponse)
+def serve_general_orders_page(request: Request):
     if not request.session.get("user_id"):
         return RedirectResponse(url="/login")
-    return _serve_static_html("bookings.html", "<h1>예약 확인 템플릿(bookings.html)을 찾을 수 없습니다.</h1>")
-
-@app.get("/general/select_store", response_class=HTMLResponse)
-def serve_select_store_page(request: Request):
-    if not request.session.get("user_id"):
-        return RedirectResponse(url="/login")
-    return _serve_static_html("select_store.html", "<h1>매장 선택 템플릿(select_store.html)을 찾을 수 없습니다.</h1>")
+    return _serve_static_html("general_orders.html", "<h1>주문 내역 템플릿(general_orders.html)을 찾을 수 없습니다.</h1>")
 
 @app.get("/general/mypage", response_class=HTMLResponse)
 def serve_general_mypage_page(request: Request):
@@ -311,11 +297,11 @@ def serve_general_mypage_page(request: Request):
         return RedirectResponse(url="/login")
     return _serve_static_html("general_mypage.html", "<h1>마이페이지 템플릿(general_mypage.html)을 찾을 수 없습니다.</h1>")
 
-@app.get("/general/booking_checkout", response_class=HTMLResponse)
-def serve_booking_checkout_page(request: Request):
+@app.get("/general/checkout", response_class=HTMLResponse)
+def serve_general_checkout_page(request: Request):
     if not request.session.get("user_id"):
         return RedirectResponse(url="/login")
-    return _serve_static_html("booking_checkout.html", "<h1>결제 템플릿(booking_checkout.html)을 찾을 수 없습니다.</h1>")
+    return _serve_static_html("general_checkout.html", "<h1>주문서 템플릿(general_checkout.html)을 찾을 수 없습니다.</h1>")
 
 @app.get("/general/payment_success", response_class=HTMLResponse)
 def serve_payment_success_page(request: Request):

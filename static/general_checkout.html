@@ -3,14 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>피팅 상품 결제 - 아무래도 안경</title>
-    <meta name="description" content="아무래도 안경 피팅 완료 상품의 간편 결제 서비스입니다.">
+    <title>주문서 - 아무래도 안경</title>
+    <meta name="description" content="아무래도 안경 온라인 주문 결제 서비스입니다.">
     <link rel="icon" href="/static/img/icon.webp" type="image/webp">
     <link rel="apple-touch-icon" href="/static/img/icon.webp">
     
     <!-- Pretendard 메인 폰트 & 전역 style 연결 -->
     <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
-    <link rel="stylesheet" href="/static/style.css?v=137.0">
+    <link rel="stylesheet" href="/static/style.css?v=138.0">
 
     <!-- 다날 결제 SDK 및 다음 주소검색 API -->
     <script src="https://t1.kakaocdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js"></script>
@@ -58,8 +58,8 @@
             letter-spacing: -0.3px;
         }
 
-        /* 예약 정보 미니 보드 */
-        .booking-summary-board {
+        /* 주문 정보 미니 보드 */
+        .order-summary-board {
             background: #fdfdfd;
             border: 1px solid #eee;
             border-radius: 12px;
@@ -256,7 +256,7 @@
                 font-size: var(--fs-sm) !important;
                 margin-bottom: 30px;
             }
-            .booking-summary-board {
+            .order-summary-board {
                 grid-template-columns: 1fr;
                 padding: 15px;
                 gap: 8px;
@@ -429,37 +429,34 @@
 
 
     <div class="checkout-wrapper">
-        <h1 class="checkout-title">피팅 완료 상품 결제</h1>
-        <p class="checkout-subtitle">피팅하셨던 소중한 안경 상품들 중, 구매를 원하시는 품목을 선택하여 간편 결제하실 수 있습니다.</p>
+        <h1 class="checkout-title">온라인 주문 결제</h1>
+        <p class="checkout-subtitle">장바구니에서 선택하신 안경 상품을 확인하고 결제를 진행해 주세요.</p>
 
         <!-- 메인 카드 -->
         <div class="checkout-card" id="mainCard">
             <!-- ⏳ 로딩 대기 상태 -->
             <div class="loader-panel" id="loadingPanel">
                 <div class="spinner"></div>
-                <p style="color: #666; font-weight: 700;">피팅 예약 내역 및 상품 정보를 불러오고 있습니다...</p>
+                <p style="color: #666; font-weight: 700;">주문 상품 정보를 불러오고 있습니다...</p>
             </div>
 
             <!-- 🚫 에러 메세지 창 -->
             <div class="loader-panel" id="errorPanel" style="display: none;">
                 <div style="font-size: 3rem; margin-bottom:15px;">⚠️</div>
                 <p style="color: #dc3545; font-weight: 800; font-size:1.1rem;" id="errorMsg">올바르지 않은 접근입니다.</p>
-                <button onclick="location.href='/general/bookings'" class="btn-checkout-submit" style="max-width:200px; margin-top:20px; padding:10px 0;">목록으로 돌아가기</button>
+                <button onclick="location.href='/general/cart'" class="btn-checkout-submit" style="max-width:200px; margin-top:20px; padding:10px 0;">장바구니로 돌아가기</button>
             </div>
 
             <!-- 실제 결제 정보 영역 -->
             <div id="checkoutContent" style="display: none;">
-                <!-- 1. 예약 요약 정보 -->
-                <div class="section-title" id="checkoutMainSectionTitle">피팅 예약 정보</div>
-                <div class="booking-summary-board" id="bookingSummaryBoard">
-                    <div class="board-item">예약 번호: <span id="boardBookingId"></span></div>
+                <!-- 주문 요약 -->
+                <div class="section-title">주문 정보</div>
+                <div class="order-summary-board">
                     <div class="board-item">고객 성함: <span id="boardCustomerName"></span></div>
-                    <div class="board-item" id="visitDateArea">방문 일정: <span id="boardVisitDate"></span></div>
-                    <div class="board-item" id="storeNameArea">예약 매장: <span id="boardStoreName"></span></div>
                 </div>
 
-                <!-- 1-2. 배송 정보 입력 (바로 구매일 때만 노출) -->
-                <div id="deliveryInfoSection" style="display: none; margin-bottom: 30px;">
+                <!-- 배송 정보 입력 -->
+                <div id="deliveryInfoSection" style="display: block; margin-bottom: 30px;">
                     <div class="section-title">배송 정보 입력</div>
                     <div style="background: #fdfdfd; border: 1px solid #eee; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 15px; box-sizing: border-box;">
                         <div style="display: flex; flex-direction: column; gap: 6px; box-sizing: border-box;">
@@ -556,7 +553,6 @@
     <script>
         document.addEventListener("DOMContentLoaded", () => {
             const urlParams = new URLSearchParams(window.location.search);
-            const bookingId = urlParams.get("booking_id");
 
             const loadingPanel = document.getElementById("loadingPanel");
             const errorPanel = document.getElementById("errorPanel");
@@ -581,13 +577,12 @@
             .catch(err => console.error("다날 결제 설정 로드 에러:", err));
 
             const itemsParam = urlParams.get("items");
-            const isDirectBuy = (localStorage.getItem("order_type") === "direct" && !!itemsParam);
+            const hasItems = !!itemsParam;
 
-            let bookingData = null;
             let itemsData = [];
-            let paidItems = [];
             let selectedItems = [];
             let currentTotalAmount = 0;
+            const customerInfo = { customerName: "고객님", customerEmail: "" };
 
             function showError(msg) {
                 loadingPanel.style.display = "none";
@@ -596,27 +591,17 @@
                 errorMsg.textContent = msg;
             }
 
-            if (isDirectBuy) {
-                // 1) 바로 구매 모드 (direct)
-                bookingData = {
-                    bookingId: "DIRECT-" + new Date().toISOString().replace(/[-T:.Z]/g, "").substring(0, 14),
-                    customerName: "고객님",
-                    bookingType: "direct",
-                    storeName: "온라인 택배 배송",
-                    reservedDate: "",
-                    reservedTime: ""
-                };
-
+            if (hasItems) {
                 function fillUserInfo(name, email, phone) {
                     if (name) {
-                        bookingData.customerName = name;
+                        customerInfo.customerName = name;
                         const boardCust = document.getElementById("boardCustomerName");
                         if (boardCust) boardCust.textContent = name;
                         const delName = document.getElementById("deliveryName");
                         if (delName) delName.value = name;
                     }
                     if (email) {
-                        bookingData.customerEmail = email;
+                        customerInfo.customerEmail = email;
                         const delEmail = document.getElementById("deliveryEmail");
                         if (delEmail) delEmail.value = email;
                     }
@@ -673,162 +658,60 @@
                 Promise.all(itemPromises)
                 .then(results => {
                     itemsData = results;
-                    paidItems = []; // 바로 구매는 선결제 내역 없음
+                    
                     renderCheckoutDetails();
                 })
                 .catch(err => showError("상품 정보 로드 실패: " + err.message));
 
             } else {
-                // 2) 기존 매장 피팅 완료 후 결제 모드
-                if (!bookingId) {
-                    showError("잘못된 접근입니다. 예약 번호(booking_id)가 누락되었습니다.");
-                    return;
-                }
-
-                fetch(`/api/payment/booking_checkout_details/${bookingId}`)
-                .then(res => res.json())
-                .then(data => {
-                    if (data.status !== "success") {
-                        throw new Error(data.message || "상세 내역을 불러오지 못했습니다.");
-                    }
-                    bookingData = data.booking;
-                    itemsData = data.items;
-                    paidItems = data.paidItems || [];
-                    renderCheckoutDetails();
-                })
-                .catch(err => {
-                    console.error("데이터 로드 중 에러:", err);
-                    showError(err.message || "예약 정보를 가져오는 과정에서 서버 에러가 발생했습니다.");
-                });
+                showError("구매할 상품 정보가 없습니다. 장바구니에서 다시 시도해 주세요.");
+                return;
             }
 
-            // 2. 예약 요약 정보 및 체크박스 상품 렌더링
+            // 2. 주문 상품 렌더링 (온라인 주문 전용)
             function renderCheckoutDetails() {
                 loadingPanel.style.display = "none";
                 checkoutContent.style.display = "block";
 
-                // 기본 정보 셋팅
-                document.getElementById("boardBookingId").textContent = bookingData.bookingId;
-                document.getElementById("boardCustomerName").textContent = bookingData.customerName;
+                document.getElementById("boardCustomerName").textContent = customerInfo.customerName || "고객님";
 
-                const isDirect = (bookingData.bookingType === "direct");
+                document.getElementById("deliveryInfoSection").style.display = "block";
 
-                if (isDirect) {
-                    document.getElementById("checkoutMainSectionTitle").style.display = "none";
-                    document.getElementById("bookingSummaryBoard").style.display = "none";
-                    document.getElementById("deliveryInfoSection").style.display = "block";
-                    // 타이틀 및 서브타이틀 최적화
-                    const chkTitle = document.querySelector(".checkout-title");
-                    if (chkTitle) chkTitle.textContent = "온라인 바로 구매 결제";
-                    const chkSub = document.querySelector(".checkout-subtitle");
-                    if (chkSub) chkSub.textContent = "장바구니에서 선택하신 안경 상품들의 즉시 결제 단계입니다.";
-                    // 구매 상품 선택 타이틀 변경
-                    const itemsTitle = document.getElementById("itemsSectionTitle");
-                    if (itemsTitle) itemsTitle.textContent = "구매 상품";
-                    // 선택 상품 개수 노출 삭제
-                    const countArea = document.getElementById("priceCountArea");
-                    if (countArea) countArea.style.display = "none";
-                } else if (bookingData.bookingType === "visit") {
-                    document.getElementById("storeNameArea").style.display = "none";
-                    document.getElementById("boardVisitDate").textContent = `${bookingData.reservedDate} ${bookingData.reservedTime.substring(0,2)}:${bookingData.reservedTime.substring(2,4)}`;
-                } else {
-                    document.getElementById("visitDateArea").style.display = "none";
-                    document.getElementById("boardStoreName").textContent = bookingData.storeName;
-                }
+                const chkSub = document.querySelector(".checkout-subtitle");
+                if (chkSub) chkSub.textContent = "장바구니에서 선택하신 안경 상품들의 즉시 결제 단계입니다.";
+                const itemsTitle = document.getElementById("itemsSectionTitle");
+                if (itemsTitle) itemsTitle.textContent = "구매 상품";
+                const countArea = document.getElementById("priceCountArea");
+                if (countArea) countArea.style.display = "none";
 
-                // 상품 리스트 구축
                 itemsChecklist.innerHTML = "";
-                
-                // 아직 결제 안 된 상품이 단 하나라도 있는지 확인
-                let hasUnpaidItems = false;
-
                 itemsData.forEach(item => {
-                    const isAlreadyPaid = paidItems.includes(item.id);
-                    if (!isAlreadyPaid) hasUnpaidItems = true;
-
                     const row = document.createElement("div");
-                    row.className = `item-row ${isAlreadyPaid ? 'already-paid' : 'selected'}`;
+                    row.className = "item-row selected";
                     row.setAttribute("data-id", item.id);
                     row.setAttribute("data-price", item.price);
-
-                    const chkHtml = isDirect 
-                        ? `<input type="checkbox" class="item-checkbox" disabled style="display: none;">`
-                        : `<input type="checkbox" class="item-checkbox" ${isAlreadyPaid ? 'disabled' : 'checked'}>`;
-
-                    const catHtml = isDirect 
-                        ? '' 
-                        : (item.category ? `<span class="item-cat">${item.category}</span>` : '');
-
-                    const priceHtml = isDirect 
-                        ? '' 
-                        : `<div class="item-price">₩${item.price.toLocaleString()}</div>`;
-
                     row.innerHTML = `
-                        ${chkHtml}
                         <img src="${item.image}" alt="${item.name}" class="item-img">
                         <div class="item-info">
                             <span class="item-name">${item.name}</span>
-                            ${catHtml}
                         </div>
-                        ${priceHtml}
+                        <div class="item-price">₩${Number(item.price).toLocaleString()}</div>
                     `;
-
-                    if (!isAlreadyPaid && !isDirect) {
-                        row.addEventListener("click", (e) => {
-                            if (e.target.className !== "item-checkbox") {
-                                const chk = row.querySelector(".item-checkbox");
-                                chk.checked = !chk.checked;
-                                handleCheckboxToggle(row, chk.checked);
-                            }
-                        });
-                        
-                        const chk = row.querySelector(".item-checkbox");
-                        chk.addEventListener("change", (e) => {
-                            handleCheckboxToggle(row, e.target.checked);
-                        });
-                    }
-
                     itemsChecklist.appendChild(row);
                 });
 
-                if (!hasUnpaidItems) {
-                    showError("이미 모든 피팅 상품의 결제가 정상 완료되었습니다.");
-                    return;
-                }
-
-                // 초기 합산금 계산 및 토스 위젯 기동
                 recalculateTotal();
             }
 
-            function handleCheckboxToggle(row, isChecked) {
-                if (isChecked) {
-                    row.classList.add("selected");
-                } else {
-                    row.classList.remove("selected");
-                }
-                recalculateTotal();
-            }
-
-            // 3. 선택 상품 및 가격 계산 모듈
+            // 3. 결제 금액 계산 (전 상품 선택 상태)
             function recalculateTotal() {
-                selectedItems = [];
-                currentTotalAmount = 0;
+                selectedItems = itemsData.map(item => item.id);
+                currentTotalAmount = itemsData.reduce((sum, item) => sum + (parseInt(item.price) || 0), 0);
 
-                document.querySelectorAll(".item-row.selected").forEach(row => {
-                    const itemId = row.getAttribute("data-id");
-                    const itemPrice = parseInt(row.getAttribute("data-price").toString().replace(/[^0-9]/g, ""));
-                    selectedItems.push(itemId);
-                    currentTotalAmount += itemPrice;
-                });
-
-                document.getElementById("selectedCount").textContent = selectedItems.length;
+                const countEl = document.getElementById("selectedCount");
+                if (countEl) countEl.textContent = selectedItems.length;
                 document.getElementById("totalAmount").textContent = `₩${currentTotalAmount.toLocaleString()}`;
-
-                if (selectedItems.length > 0) {
-                    btnPaymentSubmit.disabled = false;
-                } else {
-                    btnPaymentSubmit.disabled = true;
-                }
+                btnPaymentSubmit.disabled = selectedItems.length === 0 || currentTotalAmount === 0;
             }
 
 
@@ -839,10 +722,10 @@
                     return;
                 }
 
-                // 바로 구매(direct) 시 배송 정보 수동 입력값 검증
+                // 배송 정보 입력값 검증
                 let addressVal = "";
                 let phoneVal = "";
-                if (isDirectBuy) {
+                {
                     const phoneInput = document.getElementById("deliveryPhone");
                     const addressInput = document.getElementById("deliveryAddress");
                     const detailInput = document.getElementById("detailAddress");
@@ -873,14 +756,15 @@
 
                 try {
                     // 1) 백엔드 서버에 가주문 생성 요청
-                    const pendingRes = await fetch("/api/payment/pending_booking_order", {
+                    const pendingRes = await fetch("/api/payment/pending_general_order", {
                         method: "POST",
                         headers: { "Content-Type": "application/json" },
                         body: JSON.stringify({
-                            bookingId: bookingId || bookingData.bookingId,
                             items: selectedItems,
                             address: addressVal,
-                            phone: phoneVal
+                            phone: phoneVal,
+                            postcode: document.getElementById("postcode") ? document.getElementById("postcode").value.trim() : "",
+                            detailAddress: document.getElementById("detailAddress") ? document.getElementById("detailAddress").value.trim() : ""
                         })
                     });
                     const pendingData = await pendingRes.json();
@@ -890,7 +774,7 @@
                     }
 
                     btnPaymentSubmit.textContent = "결제창 호출 중...";
-                    const orderName = `아무래도 안경 피팅 구매 (${selectedItems.length}건)`;
+                    const orderName = `아무래도 안경 온라인 주문 (${selectedItems.length}건)`;
 
                     // 간편결제(카카오페이 / 토스페이) 분기 처리
                     if (selectedMethod === "KAKAOPAY" || selectedMethod === "TOSSPAY") {
@@ -920,11 +804,11 @@
                         amount: pendingData.amount,
                         merchantId: merchantId,
                         orderId: pendingData.orderId,
-                        userId: bookingData.customerEmail || "guest@amuredo.com",
-                        successUrl: window.location.origin + "/api/payment/booking_success",
+                        userId: customerInfo.customerEmail || "guest@amuredo.com",
+                        successUrl: window.location.origin + "/api/payment/general_order_success",
                         failUrl: window.location.origin + "/api/payment/danal_fail",
-                        userEmail: bookingData.customerEmail || "guest@amuredo.com",
-                        userName: bookingData.customerName || "고객",
+                        userEmail: customerInfo.customerEmail || "guest@amuredo.com",
+                        userName: customerInfo.customerName || "고객",
                         paymentsMethod: selectedMethod
                     };
 
@@ -986,7 +870,7 @@
             }
         });
     </script>
-    <script src="/static/globalWholesale.js?v=137.0"></script>
+    <script src="/static/globalWholesale.js?v=138.0"></script>
 <footer class="main-footer">
                 <hr class="footer-divider">
                 <div class="footer-info">

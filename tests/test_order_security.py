@@ -5,7 +5,7 @@ from unittest.mock import patch
 import pytest
 from starlette.requests import Request
 
-import api.bookings as bookings
+import api.general_orders as general_orders
 import api.orders as orders
 import api.payment_common as payment_common
 
@@ -57,10 +57,10 @@ def test_resolve_order_amount_uses_stored_amount():
     assert error is None
 
 
-def test_resolve_order_amount_rejects_other_owner_booking_order():
+def test_resolve_order_amount_rejects_other_owner_general_order():
     order = {"customer": {"email": "other@example.com"}, "amount": 10000, "status": "결제대기"}
     with patch.object(payment_common.rtdb, "reference", lambda path: FakeRef(order)):
-        amount, error = payment_common._resolve_order_amount("me@example.com", "BKORD1")
+        amount, error = payment_common._resolve_order_amount("me@example.com", "GORD1")
     assert amount is None
     assert error
 
@@ -78,18 +78,18 @@ def test_resolve_order_amount_rejects_missing_order():
     assert amount is None
 
 
-def test_booking_order_detail_blocks_other_owner():
+def test_general_order_detail_blocks_other_owner():
     """IDOR: 주문 소유자가 아니면 상세 조회를 거부해야 한다."""
     order = {
-        "orderId": "BKORD999",
+        "orderId": "GORD999",
         "bookingId": "B1",
         "amount": 10000,
         "items": ["a"],
         "customer": {"name": "타인", "phone": "010", "email": "other@example.com"},
         "status": "결제 완료",
     }
-    with patch.object(bookings.rtdb, "reference", lambda path: FakeRef(order)):
-        response = bookings.get_booking_order_detail(make_request({"user_id": "me@example.com"}), "BKORD999")
+    with patch.object(general_orders.rtdb, "reference", lambda path: FakeRef(order)):
+        response = general_orders.get_general_order_detail(make_request({"user_id": "me@example.com"}), "GORD999")
     assert response.status_code == 403
 
 
