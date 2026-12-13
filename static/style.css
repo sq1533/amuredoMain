@@ -35,9 +35,17 @@
     --grid-cols-mobile: 4;
 
     /* Responsive UI Elements */
-    --hamburger-btn-size: clamp(36px, 5vw, 48px);
-    --hamburger-bar-width: clamp(18px, 2.5vw, 24px);
-    --hamburger-bar-spacing: clamp(-7px, -0.8vw, -5px);
+    --hamburger-btn-size: clamp(30px, 8vw, 40px);
+    --hamburger-bar-width: clamp(16px, 4vw, 22px);
+    --hamburger-bar-spacing: clamp(-7px, -1vw, -4px);
+
+    /* 셸(상단·하단 고정 바) 높이: 가로(vw)가 아닌 세로 높이 기준 + 상·하한
+       - svh 미지원 브라우저는 위 vh 선언을 사용합니다. */
+    --shell-header-h: clamp(48px, 12vh, 64px);
+    --shell-header-h: clamp(48px, 12svh, 64px);
+    --shell-bottom-nav-h: clamp(52px, 8vh, 60px);
+    --shell-bottom-nav-h: clamp(52px, 8svh, 60px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
 }
 
 /* 기본 리셋 */
@@ -3517,11 +3525,6 @@ body.main-body {
 
 /* 📱 1024px 이하 모바일/태블릿 헤더 및 드로어 반응형 오버라이드 (가변 햄버거/로고 복구) */
 @media (max-width: 1024px) {
-    :root {
-        --hamburger-btn-size: 6vw;
-        --hamburger-bar-width: 3vw;
-        --hamburger-bar-spacing: -0.9vw;
-    }
     body {
         padding-top: 0 !important;
     }
@@ -3531,14 +3534,15 @@ body.main-body {
         top: 0 !important;
         left: 0 !important;
         width: 100% !important;
-        height: 10vw !important;
+        height: var(--shell-header-h) !important;
         border-radius: 0 !important;
         border: none !important;
         border-bottom: 1px solid var(--color-border);
         background: rgba(244, 243, 240, 0.95) !important;
-        padding: 1rem 1.5rem !important;
+        padding: 0 1.5rem !important;
         box-shadow: 0 2px 10px rgba(0,0,0,0.05) !important;
         justify-content: center !important;
+        align-items: center !important;
         z-index: 10020 !important;
         pointer-events: none;
     }
@@ -3558,8 +3562,8 @@ body.main-body {
         display: flex !important; 
         align-items: center !important;
         justify-content: center !important;
-        width: 6vw !important;
-        height: 6vw !important;
+        width: var(--hamburger-btn-size) !important;
+        height: var(--hamburger-btn-size) !important;
         background-color: var(--color-navy) !important;
         border: none !important;
         border-radius: 4px !important;
@@ -3573,7 +3577,7 @@ body.main-body {
     }
     .hamburger-box {
         display: block !important;
-        width: 3vw !important;
+        width: var(--hamburger-bar-width) !important;
         height: 2px !important;
         background-color: var(--color-bg-white) !important;
         position: relative !important;
@@ -3586,8 +3590,8 @@ body.main-body {
         background-color: var(--color-bg-white) !important;
         left: 0 !important;
     }
-    .hamburger-box::before { top: -0.9vw !important; }
-    .hamburger-box::after { bottom: -0.9vw !important; }
+    .hamburger-box::before { top: var(--hamburger-bar-spacing) !important; }
+    .hamburger-box::after { bottom: var(--hamburger-bar-spacing) !important; }
 
     .logo-wrapper { 
         width: auto !important; 

@@ -570,7 +570,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     bottom: 0;
                     left: 0;
                     width: 100%;
-                    height: 60px;
+                    height: calc(var(--shell-bottom-nav-h, 60px) + var(--safe-bottom, 0px));
                     background: rgba(255, 255, 255, 0.9);
                     backdrop-filter: blur(15px);
                     -webkit-backdrop-filter: blur(15px);
@@ -578,13 +578,13 @@ document.addEventListener("DOMContentLoaded", () => {
                     z-index: 10002 !important;
                     justify-content: space-around;
                     align-items: center;
-                    padding-bottom: env(safe-area-inset-bottom);
+                    padding-bottom: var(--safe-bottom, 0px);
                     box-shadow: 0 -5px 20px rgba(0,0,0,0.05);
                 }
                 /* 와일드 모바일 & 모바일 환경 하단 메뉴바 노출 */
                 @media (max-width: 1024px) {
                     .mobile-common-bottom-nav { display: flex; z-index: 10025; }
-                    body { padding-bottom: 70px !important; }
+                    body { padding-bottom: calc(var(--shell-bottom-nav-h, 60px) + var(--safe-bottom, 0px) + 10px) !important; }
                 }
                 .bottom-nav-item {
                     flex: 1;
