@@ -362,7 +362,6 @@
             const cartList = document.getElementById("cartList");
             const selectedCountEl = document.getElementById("selectedCount");
             const summarySection = document.getElementById("summarySection");
-            const reserveBtn = document.getElementById("reserveBtn");
             const buyBtn = document.getElementById("buyBtn");
             const toastEl = document.getElementById("toastMsg");
 
@@ -423,10 +422,8 @@
                 
                 // 1개라도 선택되었을 때만 구매 버튼 활성화
                 if (selectedItemIds.size > 0) {
-                    reserveBtn.removeAttribute("disabled");
                     buyBtn.removeAttribute("disabled");
                 } else {
-                    reserveBtn.setAttribute("disabled", "true");
                     buyBtn.setAttribute("disabled", "true");
                 }
             }

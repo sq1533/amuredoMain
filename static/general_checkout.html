@@ -635,10 +635,12 @@
                     .then(res => res.json())
                     .then(item => {
                         if (item.error) throw new Error(item.error);
+                        // /api/items 는 "269,000"처럼 콤마 포함 문자열을 반환하므로 숫자로 정규화
+                        const numericPrice = parseInt(String(item.price ?? 0).replace(/[^0-9]/g, ""), 10) || 0;
                         return {
                             id: id,
                             name: item.name || "안경 상품",
-                            price: item.price || 0,
+                            price: numericPrice,
                             category: item.category || "",
                             image: (item.paths && item.paths.length > 0) ? item.paths[0] : "/static/img/ready.webp"
                         };
