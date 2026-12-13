@@ -110,22 +110,8 @@ document.addEventListener("DOMContentLoaded", () => {
         return "guest"; // 쿠키가 없으면 비로그인(guest)이 기본값
     };
 
-    // 🏁 전역 공통 헤더 주입 로직
-    const injectGlobalHeader = () => {
-        // 구글 아이콘 폰트 CDN 동적 삽입
-        if (!document.getElementById("googleIconFontsCDN")) {
-            const link = document.createElement("link");
-            link.id = "googleIconFontsCDN";
-            link.href = "https://fonts.googleapis.com/icon?family=Material+Icons";
-            link.rel = "stylesheet";
-            document.head.appendChild(link);
-        }
-
-        // 기존 헤더가 있으면 제거 (구식 헤더와의 충돌 방지)
-        const existingHeader = document.querySelector(".main-header");
-        if (existingHeader) existingHeader.remove();
-
-        const role = getRoleFromCookie();
+    // 🏁 로그인 상태별 우측 내비게이션 렌더링 (정적 헤더의 컨테이너를 채움)
+    const renderPcNavRight = (role) => {
         let rightNavHTML = "";
         if (role === "wholesale") {
             rightNavHTML = `
@@ -146,6 +132,33 @@ document.addEventListener("DOMContentLoaded", () => {
                 <button class="nav-switch-btn" onclick="location.href='/login'" style="display: inline-flex; align-items: center; justify-content: center; padding: 0 4px;" title="Login"><span class="material-icons" style="font-size: 1.45rem;">login</span></button>
             `;
         }
+        const container = document.getElementById("globalPcNavRight");
+        if (container) container.innerHTML = rightNavHTML;
+        return rightNavHTML;
+    };
+
+    // 🏁 전역 공통 헤더 주입 로직
+    const injectGlobalHeader = () => {
+        // 구글 아이콘 폰트 CDN 동적 삽입
+        if (!document.getElementById("googleIconFontsCDN")) {
+            const link = document.createElement("link");
+            link.id = "googleIconFontsCDN";
+            link.href = "https://fonts.googleapis.com/icon?family=Material+Icons";
+            link.rel = "stylesheet";
+            document.head.appendChild(link);
+        }
+
+        const role = getRoleFromCookie();
+
+        // 정적 마크업이 이미 있으면 우측 내비게이션만 채우고 종료
+        if (document.getElementById("globalMainHeader")) {
+            renderPcNavRight(role);
+            return;
+        }
+
+        // 기존 헤더가 있으면 제거 (구식 헤더와의 충돌 방지)
+        const existingHeader = document.querySelector(".main-header");
+        if (existingHeader) existingHeader.remove();
 
         const headerHTML = `
             <header class="main-header" id="globalMainHeader">
@@ -165,9 +178,7 @@ document.addEventListener("DOMContentLoaded", () => {
                         <span class="nav-chevron" aria-hidden="true">▾</span>
                     </button>
                 </nav>
-                <nav class="pc-nav-right">
-                    ${rightNavHTML}
-                </nav>
+                <nav class="pc-nav-right" id="globalPcNavRight"></nav>
                 <div class="pc-subnav-bar" id="pcSubnavBar" aria-hidden="true">
                     <div class="pc-subnav-group" data-brand-panel="amuredo">
                         <button type="button" class="nav-switch-btn subnav-item-btn" onclick="location.href='/oxford'">옥스포드</button>
@@ -225,8 +236,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // 🏁 전역 공통 푸터 주입 로직
     const injectGlobalFooter = () => {
-        const existingFooter = document.querySelector(".main-footer");
-        if (existingFooter) existingFooter.remove();
+        // 정적 마크업이 이미 있으면 그대로 사용
+        if (document.querySelector(".main-footer")) return;
 
         const footerHTML = `
             <footer class="main-footer">

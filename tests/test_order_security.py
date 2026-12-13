@@ -5,7 +5,9 @@ from unittest.mock import patch
 import pytest
 from starlette.requests import Request
 
-import api.payment as payment
+import api.bookings as bookings
+import api.orders as orders
+import api.payment_common as payment_common
 
 
 class FakeRef:
@@ -49,30 +51,30 @@ def make_request(session=None, body=None):
 
 def test_resolve_order_amount_uses_stored_amount():
     order = {"customer": {"email": "me@example.com"}, "amount": 114000, "status": "결제대기"}
-    with patch.object(payment.rtdb, "reference", lambda path: FakeRef(order)):
-        amount, error = payment._resolve_order_amount("me@example.com", "ORDER_1")
+    with patch.object(payment_common.rtdb, "reference", lambda path: FakeRef(order)):
+        amount, error = payment_common._resolve_order_amount("me@example.com", "ORDER_1")
     assert amount == 114000
     assert error is None
 
 
 def test_resolve_order_amount_rejects_other_owner_booking_order():
     order = {"customer": {"email": "other@example.com"}, "amount": 10000, "status": "결제대기"}
-    with patch.object(payment.rtdb, "reference", lambda path: FakeRef(order)):
-        amount, error = payment._resolve_order_amount("me@example.com", "BKORD1")
+    with patch.object(payment_common.rtdb, "reference", lambda path: FakeRef(order)):
+        amount, error = payment_common._resolve_order_amount("me@example.com", "BKORD1")
     assert amount is None
     assert error
 
 
 def test_resolve_order_amount_rejects_already_paid_order():
     order = {"customer": {"email": "me@example.com"}, "amount": 10000, "status": "결제 완료"}
-    with patch.object(payment.rtdb, "reference", lambda path: FakeRef(order)):
-        amount, _ = payment._resolve_order_amount("me@example.com", "ORDER_2")
+    with patch.object(payment_common.rtdb, "reference", lambda path: FakeRef(order)):
+        amount, _ = payment_common._resolve_order_amount("me@example.com", "ORDER_2")
     assert amount is None
 
 
 def test_resolve_order_amount_rejects_missing_order():
-    with patch.object(payment.rtdb, "reference", lambda path: FakeRef(None)):
-        amount, _ = payment._resolve_order_amount("me@example.com", "ORDER_3")
+    with patch.object(payment_common.rtdb, "reference", lambda path: FakeRef(None)):
+        amount, _ = payment_common._resolve_order_amount("me@example.com", "ORDER_3")
     assert amount is None
 
 
@@ -86,8 +88,8 @@ def test_booking_order_detail_blocks_other_owner():
         "customer": {"name": "타인", "phone": "010", "email": "other@example.com"},
         "status": "결제 완료",
     }
-    with patch.object(payment.rtdb, "reference", lambda path: FakeRef(order)):
-        response = payment.get_booking_order_detail(make_request({"user_id": "me@example.com"}), "BKORD999")
+    with patch.object(bookings.rtdb, "reference", lambda path: FakeRef(order)):
+        response = bookings.get_booking_order_detail(make_request({"user_id": "me@example.com"}), "BKORD999")
     assert response.status_code == 403
 
 
@@ -95,6 +97,6 @@ def test_booking_order_detail_blocks_other_owner():
 def test_pending_order_requires_wholesale_session(session):
     """비로그인/일반 고객 세션은 도매 가주문을 만들 수 없다."""
     response = asyncio.run(
-        payment.create_pending_order(make_request(session, {"orderId": "ORDER_4", "cart": []}))
+        orders.create_pending_order(make_request(session, {"orderId": "ORDER_4", "cart": []}))
     )
     assert response.status_code == 403

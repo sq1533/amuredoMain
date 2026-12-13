@@ -13,6 +13,8 @@ import logging
 import urllib.parse
 import secrets
 
+from api.rtdb_keys import sanitize_cart_key
+
 logger = logging.getLogger(__name__)
 
 router = APIRouter()
@@ -20,8 +22,9 @@ router = APIRouter()
 def sanitize_email_for_rtdb(email: str) -> str:
     """
     Firebase Realtime Database 키로 사용할 수 없는 문자(., $, #, [, ], /)를 안전하게 치환합니다.
+    실제 규칙은 api/rtdb_keys.py 에서 관리합니다.
     """
-    return email.replace(".", "_dot_").replace("@", "_at_")
+    return sanitize_cart_key(email)
 
 def get_social_redirect_uri(request: Request, provider: str) -> str:
     is_local = "localhost" in str(request.base_url) or "127.0.0.1" in str(request.base_url)

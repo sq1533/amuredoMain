@@ -6,7 +6,7 @@
     <title>결제 성공 - 아무래도 안경</title>
     <link rel="icon" href="/static/img/icon.webp" type="image/webp">
     <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
-    <link rel="stylesheet" href="/static/style.css?v=136.0">
+    <link rel="stylesheet" href="/static/style.css?v=137.0">
     <style>
         body {
             background: radial-gradient(circle at top, #162a45, #0a1424);
@@ -259,8 +259,79 @@
             }
         }
     </style>
+    <link id="googleIconFontsCDN" rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons">
 </head>
 <body>
+<header class="main-header" id="globalMainHeader">
+                <button class="menu-toggle-btn" id="menuToggleBtn" aria-label="메뉴 열기">
+                    <span class="hamburger-box"></span>
+                </button>
+                <div class="logo-wrapper">
+                    <img src="/static/img/logo.png" alt="amuredo Logo" class="logo" style="cursor: pointer;" onclick="location.href='/'">
+                </div>
+                <nav class="pc-nav-center" id="pcNavCenter">
+                    <button type="button" class="nav-switch-btn pc-brand-trigger" data-brand="amuredo" aria-expanded="false">
+                        <span>아무래도</span>
+                        <span class="nav-chevron" aria-hidden="true">▾</span>
+                    </button>
+                    <button type="button" class="nav-switch-btn pc-brand-trigger" data-brand="antioch" aria-expanded="false">
+                        <span>안티오크</span>
+                        <span class="nav-chevron" aria-hidden="true">▾</span>
+                    </button>
+                </nav>
+                <nav class="pc-nav-right" id="globalPcNavRight"></nav>
+                <div class="pc-subnav-bar" id="pcSubnavBar" aria-hidden="true">
+                    <div class="pc-subnav-group" data-brand-panel="amuredo">
+                        <button type="button" class="nav-switch-btn subnav-item-btn" onclick="location.href='/oxford'">옥스포드</button>
+                        <button type="button" class="nav-switch-btn subnav-item-btn" onclick="location.href='/denim'">데님</button>
+                        <button type="button" class="nav-switch-btn subnav-item-btn" onclick="location.href='/linen'">린넨</button>
+                    </div>
+                    <div class="pc-subnav-group" data-brand-panel="antioch">
+                        <button type="button" class="nav-switch-btn subnav-item-btn" onclick="location.href='/trench'">트렌치</button>
+                        <button type="button" class="nav-switch-btn subnav-item-btn" onclick="location.href='/ascot'">애스콧</button>
+                        <button type="button" class="nav-switch-btn subnav-item-btn" onclick="location.href='/uncon'">언컨</button>
+                        <button type="button" class="nav-switch-btn subnav-item-btn" onclick="location.href='/bolero'">볼레로</button>
+                        <button type="button" class="nav-switch-btn subnav-item-btn" onclick="location.href='/dublin'">더블린</button>
+                    </div>
+                </div>
+                <nav class="page-nav" id="pageNav">
+                    <button class="close-menu-btn" id="closeMenuBtn" aria-label="메뉴 닫기">✕</button>
+                    <ul class="nav-links">
+                        <li class="mobile-nav-group" data-mobile-brand="amuredo">
+                            <button type="button" class="nav-switch-btn mobile-brand-trigger" aria-expanded="false">
+                                <span>아무래도</span>
+                                <span class="mobile-nav-chevron" aria-hidden="true">▾</span>
+                            </button>
+                            <ul class="mobile-subnav-list">
+                                <li><button type="button" class="nav-switch-btn mobile-subnav-btn" onclick="location.href='/oxford'">옥스포드</button></li>
+                                <li><button type="button" class="nav-switch-btn mobile-subnav-btn" onclick="location.href='/denim'">데님</button></li>
+                                <li><button type="button" class="nav-switch-btn mobile-subnav-btn" onclick="location.href='/linen'">린넨</button></li>
+                            </ul>
+                        </li>
+                        <li class="mobile-nav-group" data-mobile-brand="antioch">
+                            <button type="button" class="nav-switch-btn mobile-brand-trigger" aria-expanded="false">
+                                <span>안티오크</span>
+                                <span class="mobile-nav-chevron" aria-hidden="true">▾</span>
+                            </button>
+                            <ul class="mobile-subnav-list">
+                                <li><button type="button" class="nav-switch-btn mobile-subnav-btn" onclick="location.href='/trench'">트렌치</button></li>
+                                <li><button type="button" class="nav-switch-btn mobile-subnav-btn" onclick="location.href='/ascot'">애스콧</button></li>
+                                <li><button type="button" class="nav-switch-btn mobile-subnav-btn" onclick="location.href='/uncon'">언컨</button></li>
+                                <li><button type="button" class="nav-switch-btn mobile-subnav-btn" onclick="location.href='/bolero'">볼레로</button></li>
+                                <li><button type="button" class="nav-switch-btn mobile-subnav-btn" onclick="location.href='/dublin'">더블린</button></li>
+                            </ul>
+                        </li>
+                        <li style="margin-top: 25px; border-top: 1px solid #4A2E1B; padding-top: 15px;">
+                            <button class="nav-switch-btn" id="sidebarSearchBtn" style="display: inline-flex; align-items: center; gap: 10px; color: #555; font-weight: 600;">
+                                <span class="material-icons" style="font-size: 1.45rem;">search</span>
+                                <span>Search</span>
+                            </button>
+                        </li>
+                    </ul>
+                </nav>
+                <div class="nav-overlay" id="navOverlay"></div>
+            </header>
+
     <div id="paymentResultView" class="main-grid-layout" style="display: grid; min-height: 100vh; padding-bottom: 50px; box-sizing: border-box;">
         <div class="success-container">
         <div class="success-icon-badge">✓</div>
@@ -328,25 +399,6 @@
 </div>
 
     <!-- 공통 푸터(Footer): 사업자 정보 -->
-    <footer class="main-footer">
-        <hr class="footer-divider">
-        <div class="footer-info">
-            <p class="footer-terms-wrap">
-                <a href="/about" class="footer-terms-link">about us</a>
-                    <span style="color: #ccc; margin: 0 8px;">|</span>
-                    <a href="/static/terms.html" class="footer-terms-link">이용약관</a> 
-                <span style="color: #ccc; margin: 0 8px;">|</span> 
-                <a href="/static/privacy.html" class="footer-terms-link">개인정보처리방침</a>
-            </p>
-            <p>상호명 및 호스트 서비스 제공 : 주식회사 키제이</p>
-            <p>대표 : 서명원 / 연락처 : 070-8064-4598</p>
-            <p>email : amuredo_shop@naver.com</p>
-            <p>서울시 관악구 난곡로 128, 1층</p>
-            <p>사업자 등록 번호 : 257-87-03297</p>
-            <p>통신판매업 신고 : 2026-서울관악-0029</p>
-        </div>
-    </footer>
-
     <script>
         document.addEventListener("DOMContentLoaded", async () => {
             const urlParams = new URLSearchParams(window.location.search);
@@ -445,6 +497,26 @@
             }
         });
     </script>
-<script src="/static/globalWholesale.js?v=136.0"></script>
+<script src="/static/globalWholesale.js?v=137.0"></script>
+<footer class="main-footer">
+                <hr class="footer-divider">
+                <div class="footer-info">
+                    <p class="footer-terms-wrap">
+                        <a href="/about" class="footer-terms-link">about us</a>
+                        <span style="color: #ccc; margin: 0 8px;">|</span>
+                        <a href="/contact" class="footer-terms-link" style="color: #000000 !important; font-weight: 700;">문의하기</a>
+                        <span style="color: #ccc; margin: 0 8px;">|</span>
+                        <a href="/static/terms.html" class="footer-terms-link">이용약관</a> 
+                        <span style="color: #ccc; margin: 0 8px;">|</span> 
+                        <a href="/static/privacy.html" class="footer-terms-link">개인정보처리방침</a>
+                    </p>
+                    <p>상호명 및 호스트 서비스 제공 : 주식회사 키제이</p>
+                    <p>대표 : 서명원 / 연락처 : 070-8064-4598</p>
+                    <p>email : amuredo_shop@naver.com</p>
+                    <p>서울시 관악구 난곡로 128, 1층</p>
+                    <p>사업자 등록 번호 : 257-87-03297</p>
+                    <p>통신판매업 신고 : 2026-서울관악-0029</p>
+                </div>
+            </footer>
 </body>
 </html>

@@ -3,7 +3,7 @@ from datetime import date, timedelta
 
 import pytest
 
-from api.payment import get_next_hour_slot
+from api.bookings import get_next_hour_slot
 from api.user import is_under_14
 
 TODAY = date.today()

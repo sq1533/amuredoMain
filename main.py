@@ -13,6 +13,7 @@ import os
 import re
 import secrets
 import urllib.parse
+from concurrent.futures import ThreadPoolExecutor
 from typing import List
 
 import firebase_admin
@@ -25,7 +26,9 @@ from firebase_admin import credentials, firestore
 from starlette.concurrency import run_in_threadpool
 from starlette.middleware.sessions import SessionMiddleware
 
-from api.payment import router as payment_router
+from api.bookings import router as booking_router
+from api.orders import router as order_router
+from api.payment_fail import router as payment_fail_router
 from api.user import router as user_router
 
 logger = logging.getLogger(__name__)
@@ -73,7 +76,9 @@ app.add_middleware(SessionMiddleware, secret_key=session_secret, https_only=IS_P
 
 # 🏁 API 라우터 등록
 app.include_router(user_router, prefix="/api/user", tags=["wholesale_user"])
-app.include_router(payment_router, prefix="/api/payment", tags=["wholesale_payment"])
+app.include_router(order_router, prefix="/api/payment", tags=["wholesale_order"])
+app.include_router(booking_router, prefix="/api/payment", tags=["booking"])
+app.include_router(payment_fail_router, prefix="/api/payment", tags=["payment_callback"])
 
 # ---------------------------------------------------------
 # CSRF 방어 미들웨어
@@ -151,6 +156,11 @@ def _serve_static_html(filename: str, fallback_msg: str = "<h1>페이지를 찾�
         with open(file_path, "r", encoding="utf-8", errors="replace") as f:
             return HTMLResponse(content=f.read())
     return HTMLResponse(content=fallback_msg, status_code=status_code)
+
+# 상품 검색 시 조회할 필드 (전체 문서 로딩 방지)
+SEARCH_COLLECTIONS = ("item", "item_ato")
+SEARCH_ITEM_FIELDS = ["name", "paths", "price", "wsPrice", "category"]
+
 
 def _format_item_price(data: dict, is_wholesale: bool) -> str:
     """도매/일반 여부에 따라 가격을 회계 단위 쉼표(,) 문자열로 변환하는 공통 헬퍼"""
@@ -367,6 +377,7 @@ def search_items(request: Request, q: str = ""):
     """
     상품 name 기준 검색어가 포함된 상품 리스트 조회 (대소문자 무시)
     아무래도('item') 및 안티오크('item_ato') 컬렉션을 모두 조회합니다.
+    검색에 필요한 필드만 프로젝션하고 두 컬렉션을 병렬 조회해 응답 시간을 단축합니다.
     """
     if db is None:
         return {"items": [], "error": "Firebase DB가 연결되지 않았습니다."}
@@ -380,26 +391,36 @@ def search_items(request: Request, q: str = ""):
         q_lower = q_clean.lower()
         real_items = []
         seen_ids = set()
-        
-        for collection_name in ('item', 'item_ato'):
-            docs = db.collection(collection_name).stream()
-            for doc in docs:
-                if doc.id in seen_ids:
+
+        def _scan_collection(collection_name: str):
+            query = db.collection(collection_name)
+            try:
+                query = query.select(SEARCH_ITEM_FIELDS)
+            except Exception:
+                # select 미지원 환경에서는 전체 필드로 폴백
+                query = db.collection(collection_name)
+            return [(doc.id, doc.to_dict() or {}) for doc in query.stream()]
+
+        with ThreadPoolExecutor(max_workers=len(SEARCH_COLLECTIONS)) as executor:
+            scanned = list(executor.map(_scan_collection, SEARCH_COLLECTIONS))
+
+        for collection_docs in scanned:
+            for doc_id, data in collection_docs:
+                if doc_id in seen_ids:
                     continue
-                data = doc.to_dict() or {}
                 name = str(data.get("name", ""))
                 
                 if q_lower not in name.lower():
                     continue
                     
-                seen_ids.add(doc.id)
+                seen_ids.add(doc_id)
                 paths = data.get("paths", [])
                 image_url = paths[0] if (paths and len(paths) > 0) else "/static/img/ready.webp"
                 
                 formatted_price = _format_item_price(data, is_wholesale)
                     
                 real_items.append({
-                    "id": doc.id,
+                    "id": doc_id,
                     "name": name,
                     "price": formatted_price,
                     "image_url": image_url,

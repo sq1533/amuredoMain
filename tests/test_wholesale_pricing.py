@@ -1,7 +1,7 @@
 """도매 주문 금액 서버 재계산 로직 검증."""
 import pytest
 
-from api.payment import _compute_wholesale_order
+from api.payment_common import _compute_wholesale_order
 
 ITEMS = {
     "a": {"name": "A", "wsPrice": 24000, "price": 50000},
