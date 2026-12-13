@@ -8,16 +8,18 @@ if hasattr(sys.stdout, "reconfigure"):
         pass
 
 import json
+import logging
 import os
 import re
 import secrets
+import urllib.parse
 from typing import List
 
 import firebase_admin
 import requests
 from email_validator import EmailNotValidError, validate_email
 from fastapi import FastAPI, File, Form, Request, UploadFile
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from firebase_admin import credentials, firestore
 from starlette.concurrency import run_in_threadpool
@@ -26,30 +28,91 @@ from starlette.middleware.sessions import SessionMiddleware
 from api.payment import router as payment_router
 from api.user import router as user_router
 
-app = FastAPI()
+logger = logging.getLogger(__name__)
+
+# uvicorn 등 외부 로거 설정이 없을 때를 대비한 기본 로깅 설정 (Cloud Run stdout 수집용)
+logging.basicConfig(
+    level=os.getenv("AMUREDO_LOG_LEVEL", "INFO").upper(),
+    format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+)
+
+# 🏁 실행 환경 구분 (미설정 시 운영으로 간주) — 로컬 개발 시에는 AMUREDO_ENV=dev 로 실행합니다.
+AMUREDO_ENV = (os.getenv("AMUREDO_ENV") or "prod").strip().lower()
+IS_PRODUCTION = AMUREDO_ENV in ("prod", "production")
+
+# 운영 환경에서는 API 스키마(/docs, /redoc, /openapi.json)를 노출하지 않습니다.
+app = FastAPI(
+    docs_url=None if IS_PRODUCTION else "/docs",
+    redoc_url=None if IS_PRODUCTION else "/redoc",
+    openapi_url=None if IS_PRODUCTION else "/openapi.json",
+)
 
 # 🏁 세션 미들웨어 설정 및 보안 키 동적 로드
 
 session_config_path = os.path.join(os.path.dirname(__file__), "database", "session.json")
-try:
-    # 세션 키 파일이 없으면 강력한 무작위 키를 생성하여 저장 (서버 재시작 시 로그인 유지 목적)
-    if not os.path.exists(session_config_path):
-        os.makedirs(os.path.dirname(session_config_path), exist_ok=True)
-        with open(session_config_path, "w", encoding="utf-8") as f:
-            json.dump({"secret_key": secrets.token_hex(32)}, f, indent=4)
-            
-    with open(session_config_path, "r", encoding="utf-8") as f:
-        session_data = json.load(f)
-        session_secret = session_data.get("secret_key", secrets.token_hex(32))
-except Exception as e:
-    print(f"🔥 세션 키 로드 실패, 1회용 임시 키를 사용합니다 (재부팅 시 로그아웃 됨): {e}")
-    session_secret = secrets.token_hex(32)
 
-app.add_middleware(SessionMiddleware, secret_key=session_secret, https_only=True)
+# 운영 배포에서는 Secret Manager 등으로 주입한 환경 변수를 우선 사용합니다.
+session_secret = (os.getenv("AMUREDO_SESSION_SECRET") or "").strip()
+if not session_secret:
+    try:
+        # 세션 키 파일이 없으면 강력한 무작위 키를 생성하여 저장 (서버 재시작 시 로그인 유지 목적)
+        if not os.path.exists(session_config_path):
+            os.makedirs(os.path.dirname(session_config_path), exist_ok=True)
+            with open(session_config_path, "w", encoding="utf-8") as f:
+                json.dump({"secret_key": secrets.token_hex(32)}, f, indent=4)
+
+        with open(session_config_path, "r", encoding="utf-8") as f:
+            session_data = json.load(f)
+            session_secret = session_data.get("secret_key", secrets.token_hex(32))
+    except Exception as e:
+        logger.error(f"🔥 세션 키 로드 실패, 1회용 임시 키를 사용합니다 (재부팅 시 로그아웃 됨): {e}")
+        session_secret = secrets.token_hex(32)
+
+
+app.add_middleware(SessionMiddleware, secret_key=session_secret, https_only=IS_PRODUCTION)
 
 # 🏁 API 라우터 등록
 app.include_router(user_router, prefix="/api/user", tags=["wholesale_user"])
 app.include_router(payment_router, prefix="/api/payment", tags=["wholesale_payment"])
+
+# ---------------------------------------------------------
+# CSRF 방어 미들웨어
+#   - 상태 변경(POST 등) 요청의 Origin/Referer 호스트가 현재 서비스와 다르면 차단합니다.
+#   - PG(다날/카카오페이/토스페이)가 브라우저를 통해 직접 호출하는 콜백은 교차 출처이므로 예외 처리합니다.
+# ---------------------------------------------------------
+CSRF_SAFE_METHODS = {"GET", "HEAD", "OPTIONS", "TRACE"}
+CSRF_EXEMPT_PATHS = {
+    "/api/payment/wholesale_success",
+    "/api/payment/booking_success",
+    "/api/payment/danal_fail",
+    "/api/payment/fail",
+}
+
+
+def _origin_host(value: str) -> str:
+    """Origin/Referer 문자열에서 호스트(host:port)만 추출합니다."""
+    if not value or value == "null":
+        return ""
+    return urllib.parse.urlsplit(value).netloc.lower()
+
+
+@app.middleware("http")
+async def csrf_protection_middleware(request: Request, call_next):
+    if request.method.upper() not in CSRF_SAFE_METHODS:
+        path = request.url.path.rstrip("/") or "/"
+        if path.startswith("/api/") and path not in CSRF_EXEMPT_PATHS:
+            # 브라우저 Fetch Metadata: 다른 사이트에서 시작된 요청은 즉시 차단
+            if request.headers.get("sec-fetch-site", "").lower() == "cross-site":
+                return JSONResponse(status_code=403, content={"status": "error", "message": "허용되지 않은 요청입니다."})
+
+            supplied_host = (
+                _origin_host(request.headers.get("origin", ""))
+                or _origin_host(request.headers.get("referer", ""))
+            )
+            if supplied_host and supplied_host != request.url.netloc.lower():
+                return JSONResponse(status_code=403, content={"status": "error", "message": "허용되지 않은 요청입니다."})
+
+    return await call_next(request)
 
 # ---------------------------------------------------------
 # Firebase Admin SDK 설정 및 DB 초기화
@@ -69,7 +132,7 @@ try:
         firebase_admin.initialize_app(cred, db_options)
     db = firestore.client()
 except Exception as e:
-    print(f"🔥 Firebase 인증 파일 초기화 실패: {e}")
+    logger.error(f"🔥 Firebase 인증 파일 초기화 실패: {e}")
     db = None
 
 # ---------------------------------------------------------
@@ -170,7 +233,7 @@ def serve_category_page(request: Request):
             docs = list(db.collection(target_collection).where('sort', '==', category).limit(1).stream())
             has_items = len(docs) > 0
         except Exception as e:
-            print(f"🔥 카테고리 상품 존재 여부 확인 중 에러 발생 ({category}): {e}")
+            logger.error(f"🔥 카테고리 상품 존재 여부 확인 중 에러 발생 ({category}): {e}")
             has_items = True
 
     if not has_items:
@@ -296,8 +359,8 @@ def get_best_items(request: Request, event_type: str):
         return {"items": real_items}
         
     except Exception as e:
-        print(f"🔥 Best 아이템({event_type}) 조회 에러: {e}")
-        return {"items": [], "error": str(e)}
+        logger.error(f"🔥 Best 아이템({event_type}) 조회 에러: {e}")
+        return {"items": [], "error": "데이터를 불러오지 못했습니다."}
 
 @app.get("/api/items/search")
 def search_items(request: Request, q: str = ""):
@@ -343,12 +406,12 @@ def search_items(request: Request, q: str = ""):
                     "category": str(data.get("category", ""))
                 })
             
-        print(f"🔍 검색 완료: 키워드 '{q_clean}'로 {len(real_items)}개 상품 매칭됨 (item + item_ato).")
+        logger.info(f"🔍 검색 완료: 키워드 '{q_clean}'로 {len(real_items)}개 상품 매칭됨 (item + item_ato).")
         return {"items": real_items}
         
     except Exception as e:
-        print(f"🔥 상품 검색 중 에러 발생: {e}")
-        return {"items": [], "error": str(e)}
+        logger.error(f"🔥 상품 검색 중 에러 발생: {e}")
+        return {"items": [], "error": "데이터를 불러오지 못했습니다."}
 
 @app.get("/api/items")
 def get_items_by_category(request: Request, category: str):
@@ -386,12 +449,12 @@ def get_items_by_category(request: Request, category: str):
                 "created_at": str(data.get("created_at", "")).strip()
             })
             
-        print(f"✅ Firebase 조회 완료: '{category}' 카테고리의 하단 텍스트형 {len(real_items)}개 아이템 전달.")
+        logger.info(f"✅ Firebase 조회 완료: '{category}' 카테고리의 하단 텍스트형 {len(real_items)}개 아이템 전달.")
         return {"items": real_items}
         
     except Exception as e:
-        print(f"🔥 카테고리 데이터 파싱 중 에러 발생: {e}")
-        return {"items": [], "error": str(e)}
+        logger.error(f"🔥 카테고리 데이터 파싱 중 에러 발생: {e}")
+        return {"items": [], "error": "데이터를 불러오지 못했습니다."}
 
 # -------------------------------------------------------------
 # 5. 아이템 상세 데이터(Item Detail) API
@@ -462,7 +525,7 @@ def get_item_detail(request: Request, item_id: str):
                         final_desc = str(code_data["desc"])
                         
             except Exception as code_db_err:
-                print(f"🔥 코멘트 및 스펙 컬렉션(code) 연동 에러 발생: {code_db_err}")
+                logger.error(f"🔥 코멘트 및 스펙 컬렉션(code) 연동 에러 발생: {code_db_err}")
 
         # 2. item, code 두 서랍장 모두 desc가 아예 비어있다면 대비용 텍스트를 할당합니다.
         if not final_desc.strip():
@@ -482,7 +545,7 @@ def get_item_detail(request: Request, item_id: str):
                     elif isinstance(raw_urls, str) and raw_urls.strip():
                         sort_urls = [raw_urls.strip()]
             except Exception as sort_db_err:
-                print(f"🔥 sort 컬렉션 이미지 연동 에러 발생: {sort_db_err}")
+                logger.error(f"🔥 sort 컬렉션 이미지 연동 에러 발생: {sort_db_err}")
 
         return {
             "id": doc.id,
@@ -506,8 +569,8 @@ def get_item_detail(request: Request, item_id: str):
         }
         
     except Exception as e:
-        print(f"🔥 상세 페이지 조회 에러 발생: {e}")
-        return {"error": str(e), "status": 500}
+        logger.error(f"🔥 상세 페이지 조회 에러 발생: {e}")
+        return {"error": "데이터를 불러오지 못했습니다.", "status": 500}
 
 @app.get("/api/about")
 def get_about_info():
@@ -528,7 +591,7 @@ def get_about_info():
         return result
         
     except Exception as e:
-        print(f"🔥 About 정보 상세 조회 에러: {e}")
+        logger.error(f"🔥 About 정보 상세 조회 에러: {e}")
         return {"naverStore": "", "blog": "", "instargram": ""}
 @app.get("/api/items/{item_id}/related")
 def get_related_items(item_id: str):
@@ -578,8 +641,8 @@ def get_related_items(item_id: str):
         return {"items": related_items}
         
     except Exception as e:
-        print(f"🔥 연관 상품 조회 에러 발생: {e}")
-        return {"items": [], "error": str(e)}
+        logger.error(f"🔥 연관 상품 조회 에러 발생: {e}")
+        return {"items": [], "error": "데이터를 불러오지 못했습니다."}
 
 @app.get("/api/promotions")
 def get_promotions():
@@ -602,8 +665,8 @@ def get_promotions():
             })
         return {"items": results}
     except Exception as e:
-        print(f"🔥 프로모션 데이터 호출 에러: {e}")
-        return {"items": [], "error": str(e)}
+        logger.error(f"🔥 프로모션 데이터 호출 에러: {e}")
+        return {"items": [], "error": "데이터를 불러오지 못했습니다."}
 
 @app.get("/api/promo-redirect/{promo_code}")
 def promo_redirect(promo_code: str):
@@ -632,7 +695,7 @@ def promo_redirect(promo_code: str):
             return HTMLResponse("<h1>해당 프로모션과 연결된 상품을 찾을 수 없습니다.</h1>", status_code=404)
             
     except Exception as e:
-        print(f"🔥 프로모션 리다이렉트 에러: {e}")
+        logger.error(f"🔥 프로모션 리다이렉트 에러: {e}")
         return HTMLResponse(f"<h1>서버 에러 발생: {e}</h1>", status_code=500)
 # -------------------------------------------------------------
 # 6. 문의하기(Contact) 및 텔레그램 연동 API
@@ -645,9 +708,9 @@ try:
         tg_data = json.load(f)
         TELEGRAM_BOT_TOKEN = tg_data.get("bot_token")
         TELEGRAM_CHAT_ID = tg_data.get("user_request_id")
-    print("✅ Telegram 봇 정보 로드 완료")
+    logger.info("✅ Telegram 봇 정보 로드 완료")
 except Exception as e:
-    print(f"🔥 Telegram 설정 파일 로드 실패: {e}")
+    logger.error(f"🔥 Telegram 설정 파일 로드 실패: {e}")
     TELEGRAM_BOT_TOKEN = None
     TELEGRAM_CHAT_ID = None
 
@@ -665,7 +728,7 @@ async def handle_contact_form(
     try:
         validate_email(email)
     except EmailNotValidError as e:
-        return {"status": "error", "message": f"이메일 형식이 올바르지 않습니다: {str(e)}"}
+        return {"status": "error", "message": "이메일 형식이 올바르지 않습니다."}
 
     # 2. 개인정보 동의 여부 확인
     if not consent:
@@ -726,9 +789,9 @@ async def handle_contact_form(
 
     try:
         await run_in_threadpool(_send_contact_to_telegram)
-        print(f"✅ 텔레그램 발송 완료: {email}의 문의사항을 전달했습니다.")
+        logger.info(f"✅ 텔레그램 발송 완료: {email}의 문의사항을 전달했습니다.")
         return {"status": "success", "message": "문의가 성공적으로 전달되었습니다."}
 
     except Exception as e:
-        print(f"🔥 텔레그램 발송 중 오류 발생: {e}")
+        logger.error(f"🔥 텔레그램 발송 중 오류 발생: {e}")
         return {"status": "error", "message": "서버 통신 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요."}

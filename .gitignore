@@ -9,7 +9,6 @@ env/
 venv/
 .venv/
 amuredo/
-static/img
 
 # OS 환경 파일 제외
 .DS_Store
@@ -18,3 +17,6 @@ realtime_db_guide.md
 
 # 기록용 md 파일
 web.md
+
+# 테스트/도구 캐시
+.pytest_cache/

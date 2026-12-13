@@ -9,8 +9,11 @@ import os
 import re
 import json
 import bcrypt
+import logging
 import urllib.parse
 import secrets
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter()
 
@@ -40,7 +43,7 @@ try:
             TELEGRAM_BOT_TOKEN = telegram_data.get("bot_token")
             TELEGRAM_CHAT_ID = telegram_data.get("user_request_id")
 except Exception as e:
-    print(f"🔥 텔레그램 설정 파일 로드 에러: {e}")
+    logger.error(f"🔥 텔레그램 설정 파일 로드 에러: {e}")
 
 # 네이버 API 설정 로드 (database/naver_api.json)
 NAVER_CLIENT_ID = None
@@ -58,7 +61,7 @@ try:
             NAVER_REDIRECT_URI = naver_data.get("redirect_uri")
             NAVER_TEST_REDIRECT_URI = naver_data.get("test_redirect_uri")
 except Exception as e:
-    print(f"🔥 네이버 API 설정 파일 로드 에러: {e}")
+    logger.error(f"🔥 네이버 API 설정 파일 로드 에러: {e}")
 
 # 카카오 API 설정 로드 (database/kakao_api.json)
 KAKAO_CLIENT_ID = None
@@ -76,7 +79,7 @@ try:
             KAKAO_REDIRECT_URI = kakao_data.get("redirect_uri")
             KAKAO_TEST_REDIRECT_URI = kakao_data.get("test_redirect_uri")
 except Exception as e:
-    print(f"🔥 카카오 API 설정 파일 로드 에러: {e}")
+    logger.error(f"🔥 카카오 API 설정 파일 로드 에러: {e}")
 
 def get_password_hash(password: str) -> str:
     # bcrypt는 바이트 문자열을 사용하므로 인코딩 후 해싱, DB 저장을 위해 다시 디코딩합니다.
@@ -92,7 +95,7 @@ def send_telegram_wholesale_notification(token: str, chat_id: str, message: str)
             timeout=5
         )
     except Exception as e:
-        print(f"🔥 도매 가입 텔레그램 알림 백그라운드 발송 실패: {e}")
+        logger.error(f"🔥 도매 가입 텔레그램 알림 백그라운드 발송 실패: {e}")
 
 @router.post("/register")
 def register_wholesale(
@@ -151,8 +154,8 @@ def register_wholesale(
         return {"status": "success", "message": "가입 신청이 완료되었습니다. 관리자 승인 후 이용 가능합니다."}
 
     except Exception as e:
-        print(f"🔥 도매 회원가입 중 에러: {e}")
-        return {"status": "error", "message": str(e)}
+        logger.error(f"🔥 도매 회원가입 중 에러: {e}")
+        return {"status": "error", "message": "요청을 처리하는 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요."}
 
 @router.get("/status")
 async def check_wholesale_status(request: Request):
@@ -234,13 +237,13 @@ def login_wholesale(
                     path="/"
                 )
         except Exception as ce:
-            print(f"🔥 도매 로그인 중 RTDB 장바구니 로드 실패: {ce}")
+            logger.error(f"🔥 도매 로그인 중 RTDB 장바구니 로드 실패: {ce}")
 
         return {"status": "success", "message": f"{user_data.get('name')}님, 환영합니다."}
 
     except Exception as e:
-        print(f"🔥 도매 로그인 중 에러: {e}")
-        return {"status": "error", "message": str(e)}
+        logger.error(f"🔥 도매 로그인 중 에러: {e}")
+        return {"status": "error", "message": "요청을 처리하는 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요."}
 
 @router.get("/logout")
 async def logout_wholesale(request: Request, response: Response):
@@ -268,8 +271,8 @@ async def sync_cart(request: Request):
         
         return {"status": "success", "message": "장바구니가 동기화되었습니다."}
     except Exception as e:
-        print(f"🔥 RTDB 장바구니 동기화 에러: {e}")
-        return {"status": "error", "message": str(e)}
+        logger.error(f"🔥 RTDB 장바구니 동기화 에러: {e}")
+        return {"status": "error", "message": "요청을 처리하는 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요."}
 
 @router.get("/cart/load")
 def load_cart(request: Request):
@@ -287,8 +290,8 @@ def load_cart(request: Request):
             
         return {"status": "success", "cart": cart_data}
     except Exception as e:
-        print(f"🔥 RTDB 장바구니 로드 에러: {e}")
-        return {"status": "error", "message": str(e), "cart": []}
+        logger.error(f"🔥 RTDB 장바구니 로드 에러: {e}")
+        return {"status": "error", "message": "요청을 처리하는 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.", "cart": []}
 
 # 회원 정보 조회 (마이페이지용)
 @router.get("/me")
@@ -313,7 +316,8 @@ def get_my_info(request: Request):
             }
         }
     except Exception as e:
-        return {"status": "error", "message": str(e)}
+        logger.error(f"🔥 회원 정보 조회 중 에러: {e}")
+        return {"status": "error", "message": "요청을 처리하는 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요."}
 
 # 비밀번호 변경 API
 @router.post("/change_password")
@@ -352,23 +356,36 @@ def change_password(
         return {"status": "success", "message": "비밀번호가 성공적으로 변경되었습니다."}
         
     except Exception as e:
-        return {"status": "error", "message": str(e)}
+        logger.error(f"🔥 비밀번호 변경 중 에러: {e}")
+        return {"status": "error", "message": "요청을 처리하는 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요."}
 
 # -------------------------------------------------------------
 # 🏁 일반 회원 네이버 소셜 로그인 API 엔진 탑재
 # -------------------------------------------------------------
 
-# 만 14세 미만 여부 확인 함수 (연도 기준)
-def is_under_14(birthyear_str: str) -> bool:
+# 만 14세 미만 여부 확인 함수
+def is_under_14(birthyear_str: str, birth_md: str = None) -> bool:
+    """
+    만 14세 미만이면 True.
+    생년월일(MM-DD/MMDD)을 알면 정확한 만 나이로 판정하고,
+    연도만 있을 경우에는 연도 차이만으로 보수적으로 판정합니다.
+    """
     if not birthyear_str:
         return True
     try:
-        birth_year = int(birthyear_str)
-        today = date.today()
-        age = today.year - birth_year
-        return age <= 14
-    except Exception:
+        birth_year = int(str(birthyear_str).strip())
+    except (TypeError, ValueError):
         return True
+
+    today = date.today()
+    md = (birth_md or "").replace("-", "").strip()
+    if len(md) == 4 and md.isdigit():
+        month, day = int(md[:2]), int(md[2:])
+        age = today.year - birth_year - ((today.month, today.day) < (month, day))
+        return age < 14
+
+    # 생일 정보가 없으면 연도 차이로 판정 (연말생 오탐을 막기 위해 14세도 보수적으로 제한)
+    return (today.year - birth_year) <= 14
 
 # 1) 네이버 인가 코드 요청 및 리다이렉트
 @router.get("/login/naver")
@@ -413,10 +430,11 @@ async def naver_callback(request: Request, code: str = None, state: str = None, 
     if not code or not state:
         raise HTTPException(status_code=400, detail="잘못된 요청입니다. 인가 코드 또는 상태 값이 누락되었습니다.")
         
-    # CSRF 보안 검증
-    saved_state = request.session.get("naver_state")
-    if saved_state and saved_state != state:
-        print("⚠️ 네이버 State CSRF 검증 실패 (보안 경고, 무시하고 진행)")
+    # CSRF 보안 검증: 로그인 시작 시 세션에 저장한 state와 일치하지 않으면 인증을 중단합니다.
+    saved_state = request.session.pop("naver_state", None)
+    if not saved_state or saved_state != state:
+        logger.error("🔥 네이버 로그인 State CSRF 검증 실패: 인증을 중단합니다.")
+        return RedirectResponse(url="/login?error=state_mismatch")
          
     # 토큰 교환 요청
     token_url = "https://nid.naver.com/oauth2.0/token"
@@ -493,13 +511,13 @@ async def naver_callback(request: Request, code: str = None, state: str = None, 
                         path="/"
                     )
             except Exception as ce:
-                print(f"🔥 네이버 로그인 콜백 중 RTDB 장바구니 로드 실패: {ce}")
+                logger.error(f"🔥 네이버 로그인 콜백 중 RTDB 장바구니 로드 실패: {ce}")
                 
             return response
         else:
             # [B] 신규 일반 회원가입 절차 진행
             # 만 14세 미만 검증
-            if is_under_14(birthyear):
+            if is_under_14(birthyear, birthday):
                 return RedirectResponse(url="/login?error=under_14")
                 
             # 소셜 회원가입 시 약관 동의 세션 검증
@@ -541,7 +559,7 @@ async def naver_callback(request: Request, code: str = None, state: str = None, 
             return response
             
     except Exception as e:
-        print(f"🔥 네이버 로그인 진행 중 심각한 예외 발생: {e}")
+        logger.error(f"🔥 네이버 로그인 진행 중 심각한 예외 발생: {e}")
         return RedirectResponse(url="/login?error=system_error")
 
 # -------------------------------------------------------------
@@ -591,10 +609,11 @@ async def kakao_callback(request: Request, code: str = None, state: str = None, 
     if not code or not state:
         raise HTTPException(status_code=400, detail="잘못된 요청입니다. 인가 코드 또는 상태 값이 누락되었습니다.")
         
-    # CSRF 보안 검증
-    saved_state = request.session.get("kakao_state")
-    if saved_state and saved_state != state:
-        print("⚠️ 카카오 State CSRF 검증 실패 (보안 경고, 무시하고 진행)")
+    # CSRF 보안 검증: 로그인 시작 시 세션에 저장한 state와 일치하지 않으면 인증을 중단합니다.
+    saved_state = request.session.pop("kakao_state", None)
+    if not saved_state or saved_state != state:
+        logger.error("🔥 카카오 로그인 State CSRF 검증 실패: 인증을 중단합니다.")
+        return RedirectResponse(url="/login?error=state_mismatch")
          
     # 토큰 교환 요청
     token_url = "https://kauth.kakao.com/oauth/token"
@@ -613,7 +632,7 @@ async def kakao_callback(request: Request, code: str = None, state: str = None, 
     try:
         token_res = await run_in_threadpool(requests.post, token_url, data=token_params, headers=headers, timeout=10)
         if token_res.status_code != 200:
-            print(f"🔥 카카오 토큰 발급 에러 응답: {token_res.text}")
+            logger.error(f"🔥 카카오 토큰 발급 에러 응답: {token_res.text}")
             return RedirectResponse(url="/login?error=token_failed")
             
         token_data = token_res.json()
@@ -630,7 +649,7 @@ async def kakao_callback(request: Request, code: str = None, state: str = None, 
         profile_res = await run_in_threadpool(requests.get, profile_url, headers=headers, timeout=10)
         
         if profile_res.status_code != 200:
-            print(f"🔥 카카오 프로필 조회 에러 응답: {profile_res.text}")
+            logger.error(f"🔥 카카오 프로필 조회 에러 응답: {profile_res.text}")
             return RedirectResponse(url="/login?error=profile_failed")
             
         profile_data = profile_res.json()
@@ -651,7 +670,7 @@ async def kakao_callback(request: Request, code: str = None, state: str = None, 
                 else:
                     mobile = raw_phone.replace('-', '').replace(' ', '')
             except Exception as pe:
-                print(f"⚠️ 카카오 전화번호 파싱 실패: {pe}")
+                logger.warning(f"⚠️ 카카오 전화번호 파싱 실패: {pe}")
                 mobile = raw_phone.replace('-', '').replace(' ', '')
         
         birthyear = kakao_account.get("birthyear")
@@ -694,13 +713,13 @@ async def kakao_callback(request: Request, code: str = None, state: str = None, 
                         path="/"
                     )
             except Exception as ce:
-                print(f"🔥 카카오 로그인 콜백 중 RTDB 장바구니 로드 실패: {ce}")
+                logger.error(f"🔥 카카오 로그인 콜백 중 RTDB 장바구니 로드 실패: {ce}")
                 
             return response
         else:
             # [B] 신규 일반 회원가입 절차 진행
             # 만 14세 미만 검증
-            if birthyear and is_under_14(birthyear):
+            if birthyear and is_under_14(birthyear, birthday):
                 return RedirectResponse(url="/login?error=under_14")
                 
             # 소셜 회원가입 시 약관 동의 세션 검증
@@ -742,7 +761,7 @@ async def kakao_callback(request: Request, code: str = None, state: str = None, 
             return response
             
     except Exception as e:
-        print(f"🔥 카카오 로그인 진행 중 심각한 예외 발생: {e}")
+        logger.error(f"🔥 카카오 로그인 진행 중 심각한 예외 발생: {e}")
         return RedirectResponse(url="/login?error=system_error")
 
 # -------------------------------------------------------------
@@ -779,7 +798,7 @@ def get_partners():
             })
         return {"status": "success", "partners": partners}
     except Exception as e:
-        print(f"🔥 파트너 안경점 목록 조회 에러: {e}")
+        logger.error(f"🔥 파트너 안경점 목록 조회 에러: {e}")
         return {"status": "success", "partners": []}
 
 # -------------------------------------------------------------
@@ -823,8 +842,8 @@ def get_general_user_info(request: Request):
             }
         }
     except Exception as e:
-        print(f"🔥 일반 회원 정보 로드 에러: {e}")
-        return JSONResponse(status_code=500, content={"status": "error", "message": str(e)})
+        logger.error(f"🔥 일반 회원 정보 로드 에러: {e}")
+        return JSONResponse(status_code=500, content={"status": "error", "message": "요청을 처리하는 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요."})
 
 # -------------------------------------------------------------
 # 🏁 일반 소셜 로그인 고객 회원 탈퇴 API
@@ -878,6 +897,6 @@ def withdraw_general_user(request: Request, response: Response):
         return {"status": "success", "message": "회원 탈퇴가 성공적으로 완료되었습니다."}
         
     except Exception as e:
-        print(f"🔥 일반 회원 탈퇴 에러: {e}")
-        return JSONResponse(status_code=500, content={"status": "error", "message": str(e)})
+        logger.error(f"🔥 일반 회원 탈퇴 에러: {e}")
+        return JSONResponse(status_code=500, content={"status": "error", "message": "요청을 처리하는 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요."})
 

@@ -363,6 +363,10 @@
                 showModal('error', '가입 제한', '만 14세 미만은 가입이 제한됩니다.');
             } else if (errParam === 'system_error') {
                 showModal('error', '시스템 오류', '일시적인 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.');
+            } else if (errParam === 'state_mismatch') {
+                showModal('error', '로그인 실패', '보안 검증에 실패하여 로그인을 중단했습니다.<br>번거롭지만 다시 시도해 주세요.');
+            } else if (errParam) {
+                showModal('error', '로그인 실패', '소셜 로그인 처리 중 문제가 발생했습니다.<br>잠시 후 다시 시도해 주세요.');
             }
 
             // 3. 로그인 패널 일반/도매 전환 애니메이션

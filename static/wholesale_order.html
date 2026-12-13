@@ -506,6 +506,13 @@
                     });
                     const pendingData = await pendingRes.json();
                     if(pendingData.status !== "success") throw new Error(pendingData.message);
+
+                    // 결제 금액은 서버가 도매가 기준으로 재계산한 값을 사용합니다.
+                    if (typeof pendingData.amount === "number" && pendingData.amount !== amount) {
+                        amount = pendingData.amount;
+                        document.getElementById("finalAmount").textContent = formatWon(amount);
+                        alert(`상품 가격이 변경되어 결제 금액이 ${formatWon(amount)}(으)로 다시 계산되었습니다.`);
+                    }
                 } catch (err) { 
                     alert("주문 처리 중 오류가 발생했습니다: " + err.message); 
                     return; 

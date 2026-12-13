@@ -7,7 +7,6 @@ document.addEventListener("DOMContentLoaded", () => {
     const bestTabs = document.querySelectorAll(".best-tab");
     const bestItemsGrid = document.getElementById("bestItemsGrid");
     const bestHashtags = document.getElementById("bestHashtags");
-    const bestMainBanner = document.getElementById("bestMainBanner");
     
     // 탭별 해시태그 정의
     const hashtagData = {
@@ -15,14 +14,6 @@ document.addEventListener("DOMContentLoaded", () => {
         meeting: ["# 프로페셔널", "# 신뢰의 완성", "# 비즈니스 에디션", "# 완벽한 핏"],
         drive: ["# 시야 확보", "# 자외선 차단", "# 필드 워커", "# 야외 활동"],
         holiday: ["# 바캉스 필수", "# 휴가 스타일링", "# 시선 집중", "# 휴일 컬렉션"]
-    };
-
-    // 탭별 메인 화보 이미지 매칭
-    const bannerImageData = {
-        focus: "/static/img/main01.webp",
-        meeting: "/static/img/main02.webp",
-        drive: "/static/img/main03.webp",
-        holiday: "/static/img/main04.webp"
     };
 
     /**
@@ -40,11 +31,6 @@ document.addEventListener("DOMContentLoaded", () => {
                     bestHashtags.innerHTML = hashtagData[eventType]
                         .map(tag => `<span class="hashtag-text">${tag}</span>`)
                         .join("");
-                }
-
-                // 메인 화보 이미지 업데이트
-                if (bestMainBanner && bannerImageData[eventType]) {
-                    bestMainBanner.src = bannerImageData[eventType];
                 }
             })
             .catch(error => console.error(`Best Items(${eventType}) 통신 오류:`, error));

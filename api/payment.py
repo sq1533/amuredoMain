@@ -4,6 +4,7 @@ from starlette.concurrency import run_in_threadpool
 from typing import Optional
 import requests
 import json
+import logging
 import os
 import random
 import re
@@ -11,6 +12,8 @@ import base64
 from datetime import datetime, timedelta, timezone
 from firebase_admin import db as rtdb
 from firebase_admin import firestore
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter()
 
@@ -37,7 +40,7 @@ try:
             DANAL_SECRET_KEY = danal_data.get("secret_key", "")
             DANAL_API_URL = danal_data.get("api_url", "https://api.danalpay.com")
 except Exception as e:
-    print(f"🔥 다날 설정 로드 에러: {e}")
+    logger.error(f"🔥 다날 설정 로드 에러: {e}")
 
 # -------------------------------------------------------------
 # 카카오페이 & 토스페이 설정 로드
@@ -57,7 +60,7 @@ try:
             tp_data = pay_data.get("tosspay", {})
             TOSSPAY_API_KEY = tp_data.get("api_key", "")
 except Exception as e:
-    print(f"🔥 카카오페이/토스페이 설정 로드 에러: {e}")
+    logger.error(f"🔥 카카오페이/토스페이 설정 로드 에러: {e}")
 
 def confirm_danal_payment(method: str, transaction_id: str, merchant_id: str, amount: int, order_id: str) -> dict:
     """
@@ -84,8 +87,8 @@ def confirm_danal_payment(method: str, transaction_id: str, merchant_id: str, am
     
     try:
         response = requests.post(confirm_url, json=payload, headers=headers, timeout=10)
-        print(f"Danal Confirm Request Payload: {payload}")
-        print(f"Danal Confirm Response: {response.status_code} - {response.text}")
+        logger.info(f"Danal Confirm Request Payload: {payload}")
+        logger.info(f"Danal Confirm Response: {response.status_code} - {response.text}")
         if response.status_code == 200:
             return response.json()
         else:
@@ -95,8 +98,8 @@ def confirm_danal_payment(method: str, transaction_id: str, merchant_id: str, am
             except Exception:
                 return {"code": "HTTP_ERROR", "message": f"HTTP {response.status_code}: {response.text}"}
     except Exception as e:
-        print(f"🔥 다날 승인 API 호출 에러: {e}")
-        return {"code": "EXCEPTION", "message": str(e)}
+        logger.error(f"🔥 다날 승인 API 호출 에러: {e}")
+        return {"code": "EXCEPTION", "message": "요청을 처리하는 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요."}
 
 # -------------------------------------------------------------
 # 헬퍼 함수: 이메일을 DB 키로 안전하게 변환 (. -> ,)
@@ -136,6 +139,98 @@ def _get_items_map_from_any_col(db_fs, item_ids: list) -> dict:
             result[snap.id] = snap.to_dict()
     return result
 
+# -------------------------------------------------------------
+# 도매 파트너 할인 정책 (프론트 표시와 무관하게 서버가 최종 금액을 계산)
+# -------------------------------------------------------------
+WS_BULK_QTY_THRESHOLD = 5          # 총 수량 5개 이상
+WS_BULK_DISCOUNT_RATE = 0.05       # 5% 할인
+WS_AMOUNT_THRESHOLD = 300000       # 총 결제금액 30만원 이상
+WS_AMOUNT_DISCOUNT_RATE = 0.05     # 5% 할인
+
+
+def _compute_wholesale_order(cart: list, items_map: dict):
+    """
+    클라이언트가 보낸 장바구니에서는 상품 ID와 수량만 신뢰하고,
+    단가는 Firestore의 도매가(wsPrice, 없으면 price)로 재계산합니다.
+    반환: (정제된 장바구니, 최종 결제금액, 원금, 할인금액) / 검증 실패 시 None
+    """
+    sanitized_cart = []
+    total_qty = 0
+    raw_amount = 0
+    for entry in cart or []:
+        if not isinstance(entry, dict):
+            return None
+        item_id = str(entry.get("id") or "").strip()
+        try:
+            quantity = int(entry.get("quantity"))
+        except (TypeError, ValueError):
+            return None
+        if not item_id or quantity <= 0:
+            return None
+        item_data = items_map.get(item_id)
+        if not item_data:
+            return None
+        try:
+            unit_price = int(float(item_data.get("wsPrice", item_data.get("price", 0))))
+        except (TypeError, ValueError):
+            return None
+        if unit_price <= 0:
+            return None
+        total_qty += quantity
+        raw_amount += unit_price * quantity
+        sanitized_cart.append({
+            "id": item_id,
+            "name": item_data.get("name", entry.get("name", "")),
+            "unit_price": unit_price,
+            "quantity": quantity,
+            "total_price": unit_price * quantity,
+        })
+    if raw_amount <= 0:
+        return None
+
+    discount_rate = 0.0
+    if total_qty >= WS_BULK_QTY_THRESHOLD:
+        discount_rate += WS_BULK_DISCOUNT_RATE
+    if raw_amount >= WS_AMOUNT_THRESHOLD:
+        discount_rate += WS_AMOUNT_DISCOUNT_RATE
+    discount_amount = int(raw_amount * discount_rate)  # 프론트 Math.floor와 동일한 내림 처리
+    return sanitized_cart, raw_amount - discount_amount, raw_amount, discount_amount
+
+
+def _resolve_order_amount(email: str, order_id: str):
+    """
+    결제 준비 단계에서 사용할 금액을 가주문에 저장된 서버 계산값으로부터 조회합니다.
+    (클라이언트가 전달한 금액은 신뢰하지 않습니다.)
+    반환: (금액, 오류 메시지)
+    """
+    if not order_id:
+        return None, "주문번호가 누락되었습니다."
+
+    if order_id.startswith("BKORD"):
+        order_data = rtdb.reference(f"booking_orders/{order_id}").get()
+        if not order_data:
+            return None, "가주문 정보를 찾을 수 없습니다."
+        owner = (order_data.get("customer") or {}).get("email")
+        if owner and owner != email:
+            return None, "주문 소유자가 일치하지 않습니다."
+    else:
+        safe_email = sanitize_email(email)
+        order_data = rtdb.reference(f"ws_orders/{safe_email}/{order_id}").get()
+        if not order_data:
+            return None, "가주문 정보를 찾을 수 없습니다."
+
+    if order_data.get("status") == "결제 완료":
+        return None, "이미 결제가 완료된 주문입니다."
+
+    try:
+        amount = int(order_data.get("amount"))
+    except (TypeError, ValueError):
+        return None, "주문 금액을 확인할 수 없습니다."
+    if amount <= 0:
+        return None, "주문 금액을 확인할 수 없습니다."
+    return amount, None
+
+
 @router.get("/config")
 async def get_payment_config(request: Request):
     """
@@ -161,25 +256,45 @@ async def get_payment_config(request: Request):
 @router.post("/pending_order")
 async def create_pending_order(request: Request):
     """
-    고객이 결제 버튼을 눌렀을 때 토스 결제창을 띄우기 직전에 호출됨.
-    장바구니와 배송지 정보를 Realtime DB에 계층 구조(ws_orders/email/orderId)로 가주문 저장함.
+    고객이 결제 버튼을 눌렀을 때 결제창을 띄우기 직전에 호출됨.
+    장바구니의 상품 ID/수량만 받아 도매가로 금액을 서버에서 재계산한 뒤
+    계층 구조(ws_orders/email/orderId)로 가주문을 저장합니다.
     """
     email = request.session.get("user_id")
-    if not email:
+    if not email or not request.session.get("is_wholesale"):
         return JSONResponse(status_code=403, content={"status": "error", "message": "권한 없음"})
-    
+
     try:
         body = await request.json()
-        order_id = body.get("orderId")
-        safe_email = sanitize_email(email)
-        
-        # RTDB에 계층형 가주문 저장 (스레드풀 비동기 위임)
+    except Exception:
+        return JSONResponse(status_code=400, content={"status": "error", "message": "요청 형식이 올바르지 않습니다."})
+
+    order_id = body.get("orderId")
+    if not order_id:
+        return JSONResponse(status_code=400, content={"status": "error", "message": "주문번호가 누락되었습니다."})
+
+    safe_email = sanitize_email(email)
+
+    def _save_pending_order():
+        db_fs = firestore.client()
+        cart = body.get("cart", [])
+        items_map = _get_items_map_from_any_col(
+            db_fs,
+            [entry.get("id") for entry in cart if isinstance(entry, dict)],
+        )
+        computed = _compute_wholesale_order(cart, items_map)
+        if not computed:
+            return None
+        sanitized_cart, amount, raw_amount, discount_amount = computed
+
         ref = rtdb.reference(f'ws_orders/{safe_email}/{order_id}')
-        order_payload = {
+        ref.set({
             "orderId": order_id,
             "orderName": body.get("orderName"),
-            "amount": body.get("amount"),
-            "cart": body.get("cart", []),
+            "amount": amount,
+            "rawAmount": raw_amount,
+            "discountAmount": discount_amount,
+            "cart": sanitized_cart,
             "customer": {
                 "name": body.get("customerName"),
                 "phone": body.get("customerPhone"),
@@ -192,12 +307,19 @@ async def create_pending_order(request: Request):
             },
             "status": "결제대기",
             "createdAt": datetime.now().isoformat()
-        }
-        await run_in_threadpool(ref.set, order_payload)
-        return {"status": "success"}
+        })
+        return amount
+
+    try:
+        amount = await run_in_threadpool(_save_pending_order)
     except Exception as e:
-        print(f"🔥 가주문 생성 에러: {e}")
-        return JSONResponse(status_code=500, content={"status": "error", "message": str(e)})
+        logger.error(f"🔥 가주문 생성 에러: {e}")
+        return JSONResponse(status_code=500, content={"status": "error", "message": "가주문 생성 중 오류가 발생했습니다."})
+
+    if amount is None:
+        return JSONResponse(status_code=400, content={"status": "error", "message": "주문 상품 정보를 확인할 수 없습니다. 장바구니를 다시 확인해 주세요."})
+
+    return {"status": "success", "amount": amount}
 
 # -------------------------------------------------------------
 # 텔레그램 설정 로드
@@ -215,7 +337,7 @@ try:
             CANCEL_CHAT_ID = tg_data.get("user_cancel_id", "")
             REQUEST_CHAT_ID = tg_data.get("user_request_id", "")
 except Exception as e:
-    print(f"🔥 텔레그램 설정 로드 에러: {e}")
+    logger.error(f"🔥 텔레그램 설정 로드 에러: {e}")
 
 def send_telegram_message(chat_id, text):
     if not TELEGRAM_TOKEN or not chat_id:
@@ -224,7 +346,7 @@ def send_telegram_message(chat_id, text):
     try:
         requests.post(url, json={"chat_id": chat_id, "text": text, "parse_mode": "HTML"}, timeout=3)
     except Exception as e:
-        print(f"🔥 텔레그램 발송 에러: {e}")
+        logger.error(f"🔥 텔레그램 발송 에러: {e}")
 
 @router.get("/my_orders")
 def get_my_orders(request: Request):
@@ -251,8 +373,8 @@ def get_my_orders(request: Request):
         
         return orders_list
     except Exception as e:
-        print(f"🔥 내 주문 목록 로드 에러: {e}")
-        return JSONResponse(status_code=500, content={"status": "error", "message": str(e)})
+        logger.error(f"🔥 내 주문 목록 로드 에러: {e}")
+        return JSONResponse(status_code=500, content={"status": "error", "message": "요청을 처리하는 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요."})
 
 async def _handle_ws_order_claim(request: Request, background_tasks: BackgroundTasks, action_label: str, icon: str):
     """도매 주문 취소/교환 요청 공통 처리 헬퍼"""
@@ -285,8 +407,8 @@ async def _handle_ws_order_claim(request: Request, background_tasks: BackgroundT
         await run_in_threadpool(ref.update, {"status": f"{action_label} 요청 완료"})
         return {"status": "success", "message": f"{action_label} 요청이 완료되었습니다. 관리자 확인 후 처리가 진행됩니다."}
     except Exception as e:
-        print(f"🔥 {action_label} 요청 처리 에러: {e}")
-        return JSONResponse(status_code=500, content={"status": "error", "message": str(e)})
+        logger.error(f"🔥 {action_label} 요청 처리 에러: {e}")
+        return JSONResponse(status_code=500, content={"status": "error", "message": "요청을 처리하는 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요."})
 
 @router.post("/cancel_request")
 async def request_order_cancel(request: Request, background_tasks: BackgroundTasks):
@@ -297,12 +419,20 @@ async def request_order_exchange(request: Request, background_tasks: BackgroundT
     return await _handle_ws_order_claim(request, background_tasks, "교환", "🔄")
 
 def get_next_hour_slot(time_str: str) -> str:
-    try:
-        val = int(time_str)
-        next_val = val + 100
-        return f"{next_val:04d}"
-    except Exception:
+    """
+    'HHMM' 형식의 예약 시간을 1시간 뒤 슬롯으로 변환합니다.
+    형식이 잘못되었거나 자정을 넘어가는 경우(예: 2300) 빈 문자열을 반환합니다.
+    """
+    raw = (time_str or "").strip()
+    if not re.fullmatch(r"\d{4}", raw):
         return ""
+    hour, minute = int(raw[:2]), int(raw[2:])
+    if hour > 23 or minute > 59:
+        return ""
+    next_val = int(raw) + 100
+    if next_val >= 2400:
+        return ""
+    return f"{next_val:04d}"
 
 @router.get("/check_active_booking")
 def check_active_booking(request: Request):
@@ -327,8 +457,8 @@ def check_active_booking(request: Request):
                     
         return {"status": "success", "has_active": has_active}
     except Exception as e:
-        print(f"🔥 중복 예약 체크 에러: {e}")
-        return JSONResponse(status_code=500, content={"status": "error", "message": str(e)})
+        logger.error(f"🔥 중복 예약 체크 에러: {e}")
+        return JSONResponse(status_code=500, content={"status": "error", "message": "요청을 처리하는 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요."})
 
 @router.get("/visit_schedule")
 def get_visit_schedule(date: str):
@@ -346,8 +476,8 @@ def get_visit_schedule(date: str):
             
         return {"status": "success", "schedule": slots}
     except Exception as e:
-        print(f"🔥 방문 스케줄 조회 에러: {e}")
-        return JSONResponse(status_code=500, content={"status": "error", "message": str(e)})
+        logger.error(f"🔥 방문 스케줄 조회 에러: {e}")
+        return JSONResponse(status_code=500, content={"status": "error", "message": "요청을 처리하는 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요."})
 
 # -------------------------------------------------------------
 # 🏁 일반 매장 및 방문 피팅 예약 확정 API 엔진 탑재
@@ -451,7 +581,7 @@ async def create_booking(request: Request, background_tasks: BackgroundTasks):
                     if idata:
                         f_item_name = idata.get("name", "안경 상품")
                 except Exception as ie:
-                    print(f"🔥 예약 상품 정보 연동 중 에러: {ie}")
+                    logger.error(f"🔥 예약 상품 정보 연동 중 에러: {ie}")
 
             booking_data = {
                 "bookingId": booking_id,
@@ -502,8 +632,8 @@ async def create_booking(request: Request, background_tasks: BackgroundTasks):
         return {"status": "success", "bookingId": booking_id}
         
     except Exception as e:
-        print(f"🔥 피팅 예약 처리 중 에러: {e}")
-        return JSONResponse(status_code=500, content={"status": "error", "message": str(e)})
+        logger.error(f"🔥 피팅 예약 처리 중 에러: {e}")
+        return JSONResponse(status_code=500, content={"status": "error", "message": "요청을 처리하는 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요."})
 
 # -------------------------------------------------------------
 # 🏁 일반 매장 피팅 예약 조회 및 취소 API 엔진 탑재
@@ -531,8 +661,8 @@ def get_my_bookings(request: Request):
         
         return bookings_list
     except Exception as e:
-        print(f"🔥 내 예약 목록 로드 에러: {e}")
-        return JSONResponse(status_code=500, content={"status": "error", "message": str(e)})
+        logger.error(f"🔥 내 예약 목록 로드 에러: {e}")
+        return JSONResponse(status_code=500, content={"status": "error", "message": "요청을 처리하는 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요."})
 
 @router.post("/booking/{booking_id}/cancel")
 async def cancel_booking(request: Request, booking_id: str, background_tasks: BackgroundTasks):
@@ -575,7 +705,7 @@ async def cancel_booking(request: Request, booking_id: str, background_tasks: Ba
                             }
                         )
                 except Exception as date_err:
-                    print(f"🔥 예약일 파싱 에러: {date_err}")
+                    logger.error(f"🔥 예약일 파싱 에러: {date_err}")
         elif booking_type == "store":
             created_at_str = booking_data.get("createdAt")
             if created_at_str:
@@ -597,7 +727,7 @@ async def cancel_booking(request: Request, booking_id: str, background_tasks: Ba
                             }
                         )
                 except Exception as date_err:
-                    print(f"🔥 매장 접수일 파싱 에러: {date_err}")
+                    logger.error(f"🔥 매장 접수일 파싱 에러: {date_err}")
         
         def _execute_cancel_db():
             ref.update({
@@ -621,8 +751,8 @@ async def cancel_booking(request: Request, booking_id: str, background_tasks: Ba
                     idata = _get_item_data_from_any_col(db_fs, items_arr[0])
                     if idata:
                         f_name = idata.get("name", "안경 상품")
-                except Exception:
-                    pass
+                except Exception as exc:
+                    logger.warning(f"⚠️ 예약 상품명 조회 실패(기본값 사용): {exc}")
             return f_name
 
         first_item_name = await run_in_threadpool(_execute_cancel_db)
@@ -648,8 +778,8 @@ async def cancel_booking(request: Request, booking_id: str, background_tasks: Ba
         return {"status": "success", "message": "예약이 성공적으로 취소되었습니다."}
         
     except Exception as e:
-        print(f"🔥 매장 피팅 예약 취소 에러: {e}")
-        return JSONResponse(status_code=500, content={"status": "error", "message": str(e)})
+        logger.error(f"🔥 매장 피팅 예약 취소 에러: {e}")
+        return JSONResponse(status_code=500, content={"status": "error", "message": "요청을 처리하는 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요."})
 
 @router.get("/search_external_store")
 async def search_external_store(request: Request, keyword: str):
@@ -672,7 +802,7 @@ async def search_external_store(request: Request, keyword: str):
                 kakao_data = json.load(f)
                 api_key = kakao_data.get("client_id", "")
     except Exception as e:
-        print(f"🔥 카카오 API 설정 로드 에러: {e}")
+        logger.error(f"🔥 카카오 API 설정 로드 에러: {e}")
         return JSONResponse(status_code=500, content={"status": "error", "message": "카카오 API 설정을 불러올 수 없습니다."})
         
     if not api_key:
@@ -692,7 +822,7 @@ async def search_external_store(request: Request, keyword: str):
         
         response = await run_in_threadpool(requests.get, url, headers=headers, params=params, timeout=5)
         if response.status_code != 200:
-            print(f"🔥 카카오 로컬 API 호출 에러: {response.text}")
+            logger.error(f"🔥 카카오 로컬 API 호출 에러: {response.text}")
             return JSONResponse(status_code=response.status_code, content={"status": "error", "message": "카카오 API 호출에 실패했습니다."})
             
         result = response.json()
@@ -712,8 +842,8 @@ async def search_external_store(request: Request, keyword: str):
             
         return {"status": "success", "stores": stores}
     except Exception as e:
-        print(f"🔥 외부 매장 검색 에러: {e}")
-        return JSONResponse(status_code=500, content={"status": "error", "message": str(e)})
+        logger.error(f"🔥 외부 매장 검색 에러: {e}")
+        return JSONResponse(status_code=500, content={"status": "error", "message": "요청을 처리하는 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요."})
 
 # -------------------------------------------------------------
 # 🏁 피팅 완료 상품 선택 결제 신규 API 엔지니어링 탑재
@@ -784,8 +914,8 @@ def get_booking_checkout_details(request: Request, booking_id: str):
             "paidItems": paid_items
         }
     except Exception as e:
-        print(f"🔥 결제 상세 조회 에러: {e}")
-        return JSONResponse(status_code=500, content={"status": "error", "message": str(e)})
+        logger.error(f"🔥 결제 상세 조회 에러: {e}")
+        return JSONResponse(status_code=500, content={"status": "error", "message": "요청을 처리하는 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요."})
 
 @router.post("/pending_booking_order")
 async def create_pending_booking_order(request: Request):
@@ -873,8 +1003,8 @@ async def create_pending_booking_order(request: Request):
         
         return {"status": "success", "orderId": order_id, "amount": total_amount}
     except Exception as e:
-        print(f"🔥 피팅 가주문 생성 에러: {e}")
-        return JSONResponse(status_code=500, content={"status": "error", "message": str(e)})
+        logger.error(f"🔥 피팅 가주문 생성 에러: {e}")
+        return JSONResponse(status_code=500, content={"status": "error", "message": "요청을 처리하는 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요."})
 
 # -------------------------------------------------------------
 # 🏁 다날 결제 전용 성공/실패 콜백 엔드포인트
@@ -1214,8 +1344,8 @@ async def process_booking_success(
                 idata = _get_item_data_from_any_col(db_fs, paid_items_ids[0])
                 if idata:
                     f_item_name = idata.get("name", "안경 상품")
-            except Exception:
-                pass
+            except Exception as exc:
+                logger.warning(f"⚠️ 결제 상품명 조회 실패(기본값 사용): {exc}")
         return f_item_name
 
     first_item_name = await run_in_threadpool(_finalize_booking_payment_db)
@@ -1320,7 +1450,7 @@ async def process_payment_fail(request: Request, code: Optional[str] = None, mes
     message = message or "결제 중 오류가 발생했거나 취소되었습니다."
     orderId = orderId or "UNKNOWN"
     
-    print(f"🔥 결제 실패 콜백: {code} - {message} (주문ID: {orderId})")
+    logger.error(f"🔥 결제 실패 콜백: {code} - {message} (주문ID: {orderId})")
     
     order_id_html = f"<div class='info-row'><span class='info-label'>주문 번호</span><span class='info-value'>{orderId}</span></div>" if orderId != "UNKNOWN" else ""
     
@@ -1569,11 +1699,15 @@ async def kakaopay_ready(request: Request):
     try:
         body = await request.json()
         order_id = body.get("orderId")
-        amount = body.get("amount")
         order_name = body.get("orderName")
         
-        if not order_id or not amount or not order_name:
+        if not order_id or not order_name:
             return JSONResponse(status_code=400, content={"status": "error", "message": "필수 결제 요청 정보가 누락되었습니다."})
+
+        # 결제 금액은 가주문에 저장된 서버 계산값만 사용합니다. (클라이언트 전송 금액 무시)
+        amount, amount_error = await run_in_threadpool(_resolve_order_amount, email, order_id)
+        if amount is None:
+            return JSONResponse(status_code=400, content={"status": "error", "message": amount_error})
 
         # 주문 성격 구분 (BKORD 시작 = 피팅 주문)
         order_type = "booking" if order_id.startswith("BKORD") else "wholesale"
@@ -1625,12 +1759,12 @@ async def kakaopay_ready(request: Request):
 
             return {"status": "success", "redirectUrl": redirect_url}
         else:
-            print(f"🔥 카카오페이 준비 API 실패: {response.text}")
+            logger.error(f"🔥 카카오페이 준비 API 실패: {response.text}")
             return JSONResponse(status_code=400, content={"status": "error", "message": res_json.get("msg", "카카오페이 준비 실패")})
 
     except Exception as e:
-        print(f"🔥 카카오페이 준비 예외 발생: {e}")
-        return JSONResponse(status_code=500, content={"status": "error", "message": str(e)})
+        logger.error(f"🔥 카카오페이 준비 예외 발생: {e}")
+        return JSONResponse(status_code=500, content={"status": "error", "message": "요청을 처리하는 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요."})
 
 @router.get("/kakaopay_fail")
 async def kakaopay_fail(request: Request, orderNo: str, status: str):
@@ -1655,11 +1789,15 @@ async def tosspay_ready(request: Request):
     try:
         body = await request.json()
         order_id = body.get("orderId")
-        amount = body.get("amount")
         order_name = body.get("orderName")
 
-        if not order_id or not amount or not order_name:
+        if not order_id or not order_name:
             return JSONResponse(status_code=400, content={"status": "error", "message": "필수 결제 요청 정보가 누락되었습니다."})
+
+        # 결제 금액은 가주문에 저장된 서버 계산값만 사용합니다. (클라이언트 전송 금액 무시)
+        amount, amount_error = await run_in_threadpool(_resolve_order_amount, email, order_id)
+        if amount is None:
+            return JSONResponse(status_code=400, content={"status": "error", "message": amount_error})
 
         order_type = "booking" if order_id.startswith("BKORD") else "wholesale"
 
@@ -1704,12 +1842,12 @@ async def tosspay_ready(request: Request):
 
             return {"status": "success", "redirectUrl": redirect_url}
         else:
-            print(f"🔥 토스페이 준비 API 실패: {response.text}")
+            logger.error(f"🔥 토스페이 준비 API 실패: {response.text}")
             return JSONResponse(status_code=400, content={"status": "error", "message": res_json.get("msg", "토스페이 준비 실패")})
 
     except Exception as e:
-        print(f"🔥 토스페이 준비 예외 발생: {e}")
-        return JSONResponse(status_code=500, content={"status": "error", "message": str(e)})
+        logger.error(f"🔥 토스페이 준비 예외 발생: {e}")
+        return JSONResponse(status_code=500, content={"status": "error", "message": "요청을 처리하는 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요."})
 
 @router.get("/tosspay_fail")
 async def tosspay_fail(request: Request, orderNo: str, status: str):
@@ -1745,8 +1883,8 @@ def get_wholesale_order_detail(request: Request, order_id: str):
             "method": order_data.get("method", "")
         }
     except Exception as e:
-        print(f"🔥 도매 주문 단건 조회 에러: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        logger.error(f"🔥 도매 주문 단건 조회 에러: {e}")
+        raise HTTPException(status_code=500, detail="요청을 처리하는 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.")
 
 @router.get("/booking_order/{order_id}")
 def get_booking_order_detail(request: Request, order_id: str):
@@ -1759,9 +1897,14 @@ def get_booking_order_detail(request: Request, order_id: str):
         order_ref = rtdb.reference(f'booking_orders/{order_id}')
         order_data = order_ref.get()
         if not order_data:
-            raise HTTPException(status_code=404, detail="Booking order not found")
-            
-        # 2. 아이템 ID 리스트를 기반으로 실제 상품 정보(이름, 단가) 배치 조회 ('item_ato' 및 'item' 통합)
+            return JSONResponse(status_code=404, content={"status": "error", "message": "주문 내역을 찾을 수 없습니다."})
+
+        # 2. 소유자 검증: 주문에 기록된 이메일과 로그인 세션이 일치해야 조회를 허용합니다.
+        owner_email = (order_data.get("customer") or {}).get("email")
+        if owner_email != email:
+            return JSONResponse(status_code=403, content={"status": "error", "message": "조회 권한이 없습니다."})
+
+        # 3. 아이템 ID 리스트를 기반으로 실제 상품 정보(이름, 단가) 배치 조회 ('item_ato' 및 'item' 통합)
         db_fs = firestore.client()
         items_arr = order_data.get("items", [])
         items_map = _get_items_map_from_any_col(db_fs, items_arr)
@@ -1793,8 +1936,8 @@ def get_booking_order_detail(request: Request, order_id: str):
             "method": order_data.get("method", "")
         }
     except Exception as e:
-        print(f"🔥 피팅 주문 단건 조회 에러: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        logger.error(f"🔥 피팅 주문 단건 조회 에러: {e}")
+        raise HTTPException(status_code=500, detail="요청을 처리하는 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.")
 
 # -------------------------------------------------------------
 # 🏁 피팅 서비스 리뷰(후기) 연동 API 탑재
@@ -1883,8 +2026,8 @@ async def create_review(request: Request):
     except HTTPException as he:
         raise he
     except Exception as e:
-        print(f"🔥 리뷰 등록 중 에러: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        logger.error(f"🔥 리뷰 등록 중 에러: {e}")
+        raise HTTPException(status_code=500, detail="요청을 처리하는 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.")
 
 @router.get("/booking/{booking_id}/review_status")
 def get_booking_review_status(request: Request, booking_id: str):
@@ -1914,8 +2057,8 @@ def get_booking_review_status(request: Request, booking_id: str):
         
         return {"status": "success", "has_review": review_doc.exists}
     except Exception as e:
-        print(f"🔥 리뷰 작성 여부 조회 중 에러: {e}")
-        return {"status": "error", "message": str(e), "has_review": False}
+        logger.error(f"🔥 리뷰 작성 여부 조회 중 에러: {e}")
+        return {"status": "error", "message": "요청을 처리하는 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.", "has_review": False}
 
 @router.get("/fitting_reviews")
 def get_fitting_reviews(limit: int = 30):
@@ -1952,8 +2095,8 @@ def get_fitting_reviews(limit: int = 30):
             
         return {"status": "success", "reviews": reviews_list}
     except Exception as e:
-        print(f"🔥 전체 리뷰 조회 중 에러: {e}")
-        return {"status": "error", "message": str(e), "reviews": []}
+        logger.error(f"🔥 전체 리뷰 조회 중 에러: {e}")
+        return {"status": "error", "message": "요청을 처리하는 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.", "reviews": []}
 
 async def _handle_booking_order_claim(request: Request, background_tasks: BackgroundTasks, action_label: str, icon: str):
     """B2C 일반 예약 결제 주문 취소/교환 요청 공통 처리 헬퍼"""
@@ -2018,8 +2161,8 @@ async def _handle_booking_order_claim(request: Request, background_tasks: Backgr
         background_tasks.add_task(send_telegram_message, CANCEL_CHAT_ID, message)
         return {"status": "success", "message": f"{action_label} 요청이 완료되었습니다. 관리자 확인 후 처리가 진행됩니다."}
     except Exception as e:
-        print(f"🔥 일반 주문 {action_label} 요청 처리 에러: {e}")
-        return JSONResponse(status_code=500, content={"status": "error", "message": str(e)})
+        logger.error(f"🔥 일반 주문 {action_label} 요청 처리 에러: {e}")
+        return JSONResponse(status_code=500, content={"status": "error", "message": "요청을 처리하는 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요."})
 
 @router.post("/booking_order/cancel_request")
 async def request_booking_order_cancel(request: Request, background_tasks: BackgroundTasks):
