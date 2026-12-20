@@ -5,7 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>도매 파트너 마이페이지 - 아무래도 안경</title>
     <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
-    <link rel="stylesheet" href="/static/style.css?v=148.0">
+    <link rel="icon" href="/static/img/icon.webp" type="image/webp">
+    <link rel="stylesheet" href="/static/style.css?v=149.0">
     <style>
         .mypage-container {
             max-width: 600px;
@@ -174,10 +175,9 @@
                 <div class="nav-overlay" id="navOverlay"></div>
             </header>
 
-
     <div class="mypage-container">
         <h1 class="mypage-title">마이페이지</h1>
-        
+
         <div class="info-group">
             <div class="info-label">이메일 (ID)</div>
             <div class="info-value" id="userEmail">로딩 중...</div>
@@ -212,7 +212,7 @@
             </form>
             <button id="mypageLogoutBtn" class="submit-btn" style="background: #fff1f1 !important; color: #d32f2f !important; border: 1px solid #ffe5e5 !important; box-shadow: none !important; margin-top: 15px;">로그아웃</button>
         </div>
-        
+
         <a href="javascript:history.back()" class="home-link" style="margin-top: 25px; display: inline-block;">← 이전 페이지로 돌아가기</a>
     </div>
 
@@ -229,7 +229,7 @@
                 if (data.status === "success") {
                     document.getElementById("userEmail").textContent = data.user.email;
                     document.getElementById("userName").textContent = data.user.name;
-                    
+
                     // 사업자 번호 포맷 000-00-00000 으로 복원
                     let biz = data.user.business_number;
                     if (biz && biz.length === 10) {
@@ -284,9 +284,9 @@
                 }
             }
 
-            newPwdInput.addEventListener("input", () => { 
-                checkRules(); 
-                if (confirmPwdInput.value) checkMatch(); 
+            newPwdInput.addEventListener("input", () => {
+                checkRules();
+                if (confirmPwdInput.value) checkMatch();
             });
             confirmPwdInput.addEventListener("input", checkMatch);
 
@@ -309,7 +309,7 @@
                     });
                     const result = await res.json();
                     alert(result.message);
-                    
+
                     if (result.status === "success") {
                         pwdForm.reset();
                         ruleFeedback.style.display = "none";
@@ -341,7 +341,7 @@
             }
         });
     </script>
-<script src="/static/globalWholesale.js?v=148.0"></script>
+<script src="/static/globalWholesale.js?v=149.0"></script>
 <footer class="main-footer">
                 <hr class="footer-divider">
                 <div class="footer-info">
@@ -350,8 +350,8 @@
                         <span style="color: #ccc; margin: 0 8px;">|</span>
                         <a href="/contact" class="footer-terms-link" style="color: #000000 !important; font-weight: 700;">문의하기</a>
                         <span style="color: #ccc; margin: 0 8px;">|</span>
-                        <a href="/static/terms.html" class="footer-terms-link">이용약관</a> 
-                        <span style="color: #ccc; margin: 0 8px;">|</span> 
+                        <a href="/static/terms.html" class="footer-terms-link">이용약관</a>
+                        <span style="color: #ccc; margin: 0 8px;">|</span>
                         <a href="/static/privacy.html" class="footer-terms-link">개인정보처리방침</a>
                     </p>
                     <p>상호명 및 호스트 서비스 제공 : 주식회사 키제이</p>

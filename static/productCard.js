@@ -12,7 +12,7 @@ function createProductCard(item, cardVersion = 1) {
     // 2. 이미지 래퍼 생성
     const imgWrapper = document.createElement('div');
     imgWrapper.className = 'category-image-wrapper';
-    
+
     // 이미지 클릭 시 상세페이지 이동 이벤트 연결
     imgWrapper.addEventListener('click', () => {
         location.href = `/item/${item.id}`;
@@ -28,7 +28,7 @@ function createProductCard(item, cardVersion = 1) {
     // 3. 텍스트 정보 래퍼 생성
     const infoWrapper = document.createElement('div');
     infoWrapper.className = 'category-info-wrapper';
-    
+
     // 버전 2 가로 배치 구조일 때는 텍스트 카드를 터치/클릭해도 상세페이지로 이동되게 처리
     if (Number(cardVersion) === 2) {
         infoWrapper.style.cursor = 'pointer';

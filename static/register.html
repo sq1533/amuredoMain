@@ -3,13 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <!-- 아무레도 검색엔진 최적화(SEO) 및 SNS 공유 설정 -->
+    <!-- 아무래도 검색엔진 최적화(SEO) 및 SNS 공유 설정 -->
     <title>통합 인증 센터 - 아무래도 안경</title>
     <meta name="description" content="분위기와 억양을 디자인을 디자인합니다. 아무래도 안경, 본질의 아름다움을 추구합니다">
     <link rel="icon" href="/static/img/icon.webp" type="image/webp">
     <!-- 전역 메인 폰트: 프리텐다드(Pretendard) 연결 -->
     <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
-    <link rel="stylesheet" href="/static/style.css?v=148.0">
+    <link rel="stylesheet" href="/static/style.css?v=149.0">
     <style>
 /* Global Grid based Register — 로그인 페이지와 동일한 그리드 */
 
@@ -107,8 +107,6 @@
 .auth-subtitle { font-size: var(--fs-m); color: inherit; opacity: 0.8; margin-bottom: clamp(14px, 2vh, 18px); text-align: center; word-break: keep-all; transition: color 0.4s ease; }
 
 /* Tabs */
-
-
 
 /* Tabs */
 .auth-tabs { display: flex; border-bottom: 1px solid rgba(14, 58, 91, 0.2); margin-bottom: 20px; transition: border-color 0.4s ease; }
@@ -313,7 +311,6 @@
                 <div class="nav-overlay" id="navOverlay"></div>
             </header>
 
-    
     <!-- 로그인 뷰 -->
     <div id="registerView" class="main-grid-layout" style="display: grid; min-height: 100vh; background-color: #F7F7F7; padding-bottom: 50px;">
         <div id="registerFormPane" class="auth-form-container" style="border: 1px solid #eaeaea; background: transparent; padding: 40px; box-sizing: border-box; overflow-y: auto; border-radius: 0; position: relative; overflow: hidden;">
@@ -322,7 +319,7 @@
                 <div class="auth-bg-overlay bg-white" id="registerBgOverlayWhite"></div>
 
                 <h1 class="auth-title">AMUREDO</h1>
-                <p class="auth-subtitle register-subtitle">아무레도 환경 통합 가입 센터에 오신 것을 환영합니다.</p>
+                <p class="auth-subtitle register-subtitle">아무래도 환경 통합 가입 센터에 오신 것을 환영합니다.</p>
 
                 <!-- 🏁 상단 전환 탭 버튼 2행 스위치 -->
                 <div class="auth-tabs">
@@ -449,7 +446,7 @@
                     if (!registerTabCustomer.classList.contains("active")) {
                         registerTabCustomer.classList.add("active");
                         registerTabWholesale.classList.remove("active");
-                        
+
                         // Calculate clicked position relative to container
                         const rect = registerContainer.getBoundingClientRect();
                         const x = e.clientX - rect.left;
@@ -467,12 +464,12 @@
                             registerBgOverlayWhite.style.transition = "clip-path 0.8s cubic-bezier(0.4, 0, 0.2, 1)";
                             registerBgOverlayWhite.style.clipPath = `circle(150% at ${x}px ${y}px)`;
                         }
-                        
+
                         // Swap form panels instantly to align with the visual sweep
                         if (registerContainer) registerContainer.classList.remove("wholesale-active");
                         if (registerPanelCustomer) registerPanelCustomer.style.display = "grid";
                         if (registerPanelWholesale) registerPanelWholesale.style.display = "none";
-                        if (registerSubtitle) registerSubtitle.textContent = "아무레도 환경 통합 가입 센터에 오신 것을 환영합니다.";
+                        if (registerSubtitle) registerSubtitle.textContent = "아무래도 환경 통합 가입 센터에 오신 것을 환영합니다.";
                     }
                 });
 
@@ -480,7 +477,7 @@
                     if (!registerTabWholesale.classList.contains("active")) {
                         registerTabWholesale.classList.add("active");
                         registerTabCustomer.classList.remove("active");
-                        
+
                         // Calculate clicked position relative to container
                         const rect = registerContainer.getBoundingClientRect();
                         const x = e.clientX - rect.left;
@@ -498,7 +495,7 @@
                             registerBgOverlay.style.transition = "clip-path 0.8s cubic-bezier(0.4, 0, 0.2, 1)";
                             registerBgOverlay.style.clipPath = `circle(150% at ${x}px ${y}px)`;
                         }
-                        
+
                         // Swap form panels instantly to align with the visual sweep
                         if (registerContainer) registerContainer.classList.add("wholesale-active");
                         if (registerPanelCustomer) registerPanelCustomer.style.display = "none";
@@ -578,7 +575,7 @@
                 const pwd = registerPassword.value;
                 pwdRuleFeedback.style.display = "block";
                 if (pwd.length === 0) { pwdRuleFeedback.style.display = "none"; return false; }
-                
+
                 if (pwdRegex.test(pwd)) {
                     pwdRuleFeedback.textContent = "사용 가능한 비밀번호입니다.";
                     pwdRuleFeedback.className = "feedback-text text-green";
@@ -648,7 +645,7 @@
             }
         });
     </script>
-    <script src="/static/globalWholesale.js?v=148.0"></script>
+    <script src="/static/globalWholesale.js?v=149.0"></script>
 <footer class="main-footer">
                 <hr class="footer-divider">
                 <div class="footer-info">
@@ -657,8 +654,8 @@
                         <span style="color: #ccc; margin: 0 8px;">|</span>
                         <a href="/contact" class="footer-terms-link" style="color: #000000 !important; font-weight: 700;">문의하기</a>
                         <span style="color: #ccc; margin: 0 8px;">|</span>
-                        <a href="/static/terms.html" class="footer-terms-link">이용약관</a> 
-                        <span style="color: #ccc; margin: 0 8px;">|</span> 
+                        <a href="/static/terms.html" class="footer-terms-link">이용약관</a>
+                        <span style="color: #ccc; margin: 0 8px;">|</span>
                         <a href="/static/privacy.html" class="footer-terms-link">개인정보처리방침</a>
                     </p>
                     <p>상호명 및 호스트 서비스 제공 : 주식회사 키제이</p>

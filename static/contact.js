@@ -42,7 +42,7 @@ document.addEventListener("DOMContentLoaded", () => {
     // 2. 파일명 리스트 렌더링 함수 (단순 파일명 표시 버전)
     function renderPreviews() {
         filePreview.innerHTML = ""; // 기존 UI 초기화
-        
+
         selectedFiles.forEach((file, index) => {
             const itemWrap = document.createElement("div");
             itemWrap.className = "file-info-item";

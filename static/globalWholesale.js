@@ -254,8 +254,8 @@ document.addEventListener("DOMContentLoaded", () => {
                         <span style="color: #ccc; margin: 0 8px;">|</span>
                         <a href="/contact" class="footer-terms-link" style="color: #000000 !important; font-weight: 700;">문의하기</a>
                         <span style="color: #ccc; margin: 0 8px;">|</span>
-                        <a href="/static/terms.html" class="footer-terms-link">이용약관</a> 
-                        <span style="color: #ccc; margin: 0 8px;">|</span> 
+                        <a href="/static/terms.html" class="footer-terms-link">이용약관</a>
+                        <span style="color: #ccc; margin: 0 8px;">|</span>
                         <a href="/static/privacy.html" class="footer-terms-link">개인정보처리방침</a>
                     </p>
                     <p>상호명 및 호스트 서비스 제공 : 주식회사 키제이</p>
@@ -445,7 +445,6 @@ document.addEventListener("DOMContentLoaded", () => {
         const oldMobileStyle = document.getElementById("mobileBottomNavStyles");
         if (oldMobileStyle) oldMobileStyle.remove();
 
-
         let mobileNavItemsHTML = "";
         if (role === "general") {
             mobileNavItemsHTML = `
@@ -526,7 +525,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 <div class="diagonal-divider"></div>
                 <button class="quick-btn top-btn" id="quickTopBtn">TOP</button>
             </div>
-            
+
             <nav class="mobile-common-bottom-nav">
                 ${mobileNavItemsHTML}
             </nav>
@@ -578,7 +577,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 /* ==========================================================================
                    🌐 GLOBAL NAVIGATION (Mobile Bottom Nav)
                    - PC: 숨김
-                   - Wild Mobile & Mobile: 노출
+                   - Wide Mobile & Mobile: 노출
                    ========================================================================== */
                 .mobile-common-bottom-nav {
                     display: none;
@@ -597,7 +596,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     padding-bottom: var(--safe-bottom, 0px);
                     box-shadow: 0 -5px 20px rgba(0,0,0,0.05);
                 }
-                /* 와일드 모바일 & 모바일 환경 하단 메뉴바 노출 */
+                /* 와이드 모바일 & 모바일 환경 하단 메뉴바 노출 */
                 @media (max-width: 1024px) {
                     .mobile-common-bottom-nav { display: flex; z-index: 10025; }
                     body { padding-bottom: calc(var(--shell-bottom-nav-h, 60px) + var(--safe-bottom, 0px) + 10px) !important; }
@@ -623,10 +622,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 .bottom-nav-item:active {
                     transform: scale(0.95);
                 }
-                @keyframes menuFadeIn {
-                    from { opacity: 0; transform: translateY(-10px); }
-                    to { opacity: 1; transform: translateY(0); }
-                }
             </style>
         `;
 
@@ -647,7 +642,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 setTimeout(() => searchInput.focus(), 150); // 패널 미끄러져 들어온 뒤 포커싱
             };
         }
-        
+
         // 🏁 모바일 하단 탭바 검색 및 탑 액션 동시 연동
         const bottomSearchBtn = document.getElementById("bottomNavSearchTrigger");
         if (bottomSearchBtn && searchOverlay && searchInput) {
@@ -724,7 +719,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 return;
             }
             if (sessionStorage.getItem("initialCartState")) return;
-            
+
             const cookieName = role === "wholesale" ? "wholesale_cart" : "general_cart";
             const match = document.cookie.match(new RegExp('(^| )' + cookieName + '=([^;]+)'));
             let cart = [];
@@ -740,10 +735,10 @@ document.addEventListener("DOMContentLoaded", () => {
         document.querySelectorAll(".globalLogoutBtnTrigger").forEach(btn => {
             btn.addEventListener("click", (e) => {
                 e.preventDefault();
-                
+
                 const role = getRoleFromCookie();
                 const cookieName = role === "wholesale" ? "wholesale_cart" : "general_cart";
-                
+
                 // 1. 현재 쿠키 데이터 읽기
                 const match = document.cookie.match(new RegExp('(^| )' + cookieName + '=([^;]+)'));
                 let currentCart = [];
@@ -752,7 +747,7 @@ document.addEventListener("DOMContentLoaded", () => {
                         currentCart = JSON.parse(decodeURIComponent(match[2]));
                     } catch(err) { currentCart = []; }
                 }
-                
+
                 // 2. 백업된 초깃값 읽기
                 let initialCart = [];
                 const backup = sessionStorage.getItem("initialCartState");
@@ -761,10 +756,10 @@ document.addEventListener("DOMContentLoaded", () => {
                         initialCart = JSON.parse(backup);
                     } catch(err) { initialCart = []; }
                 }
-                
+
                 // 3. Dirty Checking (내용 및 순서 비교)
                 const isDirty = JSON.stringify(currentCart) !== JSON.stringify(initialCart);
-                
+
                 const performLogout = () => {
                     fetch('/api/user/logout')
                         .then(res => res.json())
@@ -777,7 +772,7 @@ document.addEventListener("DOMContentLoaded", () => {
                             }
                         });
                 };
-                
+
                 if (isDirty && role !== "guest") {
                     // 변경사항이 있을 때만 서버에 동기화 API 호출
                     fetch('/api/user/cart/sync', {
@@ -798,7 +793,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 }
             });
         });
-        
+
         // 초기 로딩 시 즉각 백업 실행
         backupInitialCart(role);
     };
@@ -907,7 +902,7 @@ document.addEventListener("DOMContentLoaded", () => {
             // 텍스트 정의 및 개행(\n) 반영
             const contentText = "아무래도 안경 회원가입이\n완료되었습니다.";
 
-            // 기존 .ws-modal-overlay 의 display: none 속성이 영향을 주지 않도록 인라인 스타일을 통해 display: flex !important 와 absolute 레이아웃을 강력하게 강제합니다.
+            // 팝업 오버레이의 기본 display: none 을 덮어쓰기 위해 인라인 스타일로 표시를 강제합니다.
             const signupModalHTML = `
                 <div id="globalSignupSuccessModal" class="amuredo-popup-overlay open" style="display: flex !important; opacity: 1; transition: opacity 0.4s ease;">
                     <div class="amuredo-popup-card">

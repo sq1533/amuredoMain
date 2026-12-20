@@ -5,7 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>도매 결제 - 아무래도 안경</title>
     <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
-    <link rel="stylesheet" href="/static/style.css?v=148.0">
+    <link rel="icon" href="/static/img/icon.webp" type="image/webp">
+    <link rel="stylesheet" href="/static/style.css?v=149.0">
     <!-- 다날 결제 SDK -->
     <script src="https://static.danalpay.com/d1/sdk/index.js"></script>
     <!-- 카카오(다음) 우편번호 서비스 API -->
@@ -27,20 +28,20 @@
             margin: 0 !important;
             padding: 0 !important;
             box-sizing: border-box;
-            
+
             /* 기본: PC (공백 3, 주문 진행 요소 6, 공백 3) */
             grid-column: 4 / span 6 !important;
             grid-row: 2 !important;
         }
-        
+
         @media screen and (max-width: 1024px) {
             .order-container {
-                /* 와일드 모바일: 공백 1, 주문 진행 요소 4, 공백 1 */
+                /* 와이드 모바일: 공백 1, 주문 진행 요소 4, 공백 1 */
                 grid-column: 2 / span 4 !important;
                 grid-row: 2 !important;
             }
         }
-        
+
         @media screen and (max-width: 640px) {
             .order-container {
                 /* 모바일: 주문 진행 요소 4 */
@@ -49,7 +50,7 @@
                 padding: 0 !important;
             }
         }
-        
+
         .back-link {
             display: inline-block;
             margin-bottom: 25px;
@@ -63,14 +64,7 @@
             transition: all 0.2s;
         }
         .back-link:hover { color: #4A2E1B; background: #e2e6ea; }
-        
-        .order-title {
-            font-size: var(--fs-st);
-            font-weight: 800;
-            color: #4A2E1B;
-            margin-bottom: 30px;
-        }
-        
+
         /* 1행 요약 UI */
         .summary-dashboard {
             display: flex;
@@ -83,7 +77,7 @@
         .summary-value { font-size: var(--fs-st); font-weight: 800; color: #333; }
         .summary-operator { font-size: var(--fs-st); color: #ccc; font-weight: 300; }
         .final-value { color: #d32f2f; font-size: var(--fs-st); }
-        
+
         /* 결제 버튼 */
         .payment-btn {
             width: 100%;
@@ -100,7 +94,7 @@
             transition: background 0.3s;
         }
         .payment-btn:hover { background-color: #1b64da; }
-        
+
         .section-title {
             font-size: var(--fs-st);
             font-weight: 700;
@@ -142,7 +136,7 @@
         }
         .form-input:focus { border-color: #4A2E1B; }
         .form-input[readonly] { background-color: #f9f9f9; color: #888; }
-        
+
         .address-search-btn {
             width: 100%;
             padding: 14px;
@@ -157,27 +151,8 @@
             transition: background 0.2s;
         }
         .address-search-btn:hover { background: #000; }
-        
-        #postcodeLayerCloseBtn {
-            cursor: pointer;
-            position: absolute;
-            right: 10px;
-            top: 10px;
-            z-index: 10006;
-            background: rgba(0,0,0,0.5);
-            color: white;
-            border: none;
-            width: 30px;
-            height: 30px;
-            border-radius: 0;
-            font-weight: bold;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
 
         @media (max-width: 768px) {
-            .order-title { font-size: var(--fs-st) !important; margin-bottom: 20px; }
             .form-row { grid-template-columns: 1fr; gap: 0; }
             .summary-dashboard { flex-direction: column; gap: 10px; padding: 15px 20px; align-items: stretch; }
             .summary-operator { display: none; }
@@ -189,12 +164,12 @@
                 border-bottom: 1px dashed #eee;
             }
             .summary-block:last-child { border-bottom: none; padding-top: 15px; border-top: 1px solid #eee; }
-            
+
             /* 텍스트 크기 축소 (줄바꿈 방지) */
             .summary-label { font-size: var(--fs-sm) !important; margin-bottom: 0; }
             .summary-value { font-size: var(--fs-m) !important; }
             .final-value { font-size: var(--fs-st) !important; }
-            
+
             .ws-card { padding: 20px; }
             .section-title { font-size: var(--fs-m) !important; margin-bottom: 20px; }
         }
@@ -227,10 +202,6 @@
         .pay-method-label input[type="radio"]:checked + .pay-method-card {
             background: #f2f7ff;
         }
-        .pay-method-icon {
-            font-size: 1.8rem;
-            margin-bottom: 8px;
-        }
         .pay-method-name {
             font-size: 1.15rem;
             font-weight: 800;
@@ -257,9 +228,6 @@
             }
             .pay-method-card {
                 padding: 15px 10px;
-            }
-            .pay-method-icon {
-                font-size: 1.5rem;
             }
             .pay-method-name {
                 font-size: 0.85rem;
@@ -371,11 +339,11 @@
                     <div class="summary-value final-value" id="finalAmount">₩ 0</div>
                 </div>
             </div>
-    
+
             <!-- 🏁 수정된 배송지 정보 UI -->
             <div class="shipping-section ws-card">
                 <h2 class="section-title">📦 배송지 정보</h2>
-                
+
                 <!-- 1행: 수령인 + 연락처 -->
                 <div class="form-row">
                     <div class="form-group">
@@ -387,24 +355,24 @@
                         <input type="text" id="recipientPhone" class="form-input" placeholder="010-0000-0000">
                     </div>
                 </div>
-    
+
                 <!-- 2행: 주소 (우편번호는 UI에서 삭제하고 hidden input으로 처리) -->
                 <input type="hidden" id="postcode">
                 <div class="form-group">
                     <label class="form-label">주소</label>
                     <input type="text" id="address" class="form-input" placeholder="기본 주소" readonly>
                 </div>
-    
+
                 <!-- 3행: 주소찾기 버튼 -->
                 <button class="address-search-btn" onclick="openDaumPostcode()">주소 찾기</button>
-    
+
                 <!-- 4행: 상세 주소 -->
                 <div class="form-group">
                     <label class="form-label">상세 주소</label>
                     <input type="text" id="detailAddress" class="form-input" placeholder="상세 주소를 입력하세요">
                 </div>
             </div>
-    
+
             <!-- 다날 결제 수단 선택 영역 -->
             <div class="ws-card">
                 <h2 class="section-title">💳 결제 수단</h2>
@@ -449,7 +417,7 @@
                     </label>
                 </div>
             </div>
-    
+
             <button class="payment-btn" id="payment-request-button" style="display: none;">결제하기</button>
         </div>
     </div>
@@ -491,7 +459,7 @@
                 configData = await configRes.json();
                 clientKey = configData.client_key;
                 merchantId = configData.merchant_id;
-                
+
                 if (!clientKey || !merchantId) throw new Error("Danal Key is missing");
             } catch (e) {
                 console.error("결제 설정 로드 에러:", e);
@@ -513,8 +481,8 @@
             const cart = JSON.parse(cartData);
             let totalQty = 0;
             let rawAmount = 0;
-            
-            cart.forEach(item => { 
+
+            cart.forEach(item => {
                 let price = 0;
                 if (typeof item.unit_price === 'string') {
                     price = parseInt(item.unit_price.replace(/[^0-9]/g, "")) || 0;
@@ -575,10 +543,10 @@
                     const pendingRes = await fetch("/api/payment/pending_order", {
                         method: "POST",
                         headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({ 
-                            orderId, amount, orderName, cart: cart, 
-                            customerName: rName, customerPhone: rPhone, 
-                            postcode: pCode, address, detailAddress 
+                        body: JSON.stringify({
+                            orderId, amount, orderName, cart: cart,
+                            customerName: rName, customerPhone: rPhone,
+                            postcode: pCode, address, detailAddress
                         })
                     });
                     const pendingData = await pendingRes.json();
@@ -590,9 +558,9 @@
                         document.getElementById("finalAmount").textContent = formatWon(amount);
                         alert(`상품 가격이 변경되어 결제 금액이 ${formatWon(amount)}(으)로 다시 계산되었습니다.`);
                     }
-                } catch (err) { 
-                    alert("주문 처리 중 오류가 발생했습니다: " + err.message); 
-                    return; 
+                } catch (err) {
+                    alert("주문 처리 중 오류가 발생했습니다: " + err.message);
+                    return;
                 }
 
                 // 간편결제(카카오페이 / 토스페이) 분기 처리
@@ -623,7 +591,7 @@
                 // 다날 SDK 호출
                 try {
                     const danalPayments = DanalPayments(clientKey);
-                    
+
                     // 사용자 이메일 획득
                     let customerEmail = "guest@amuredo.com";
                     try {
@@ -642,7 +610,7 @@
                         merchantId: merchantId,
                         orderId: orderId,
                         userId: customerEmail,
-                        successUrl: window.location.origin + "/api/payment/wholesale_success", 
+                        successUrl: window.location.origin + "/api/payment/wholesale_success",
                         failUrl: window.location.origin + "/api/payment/danal_fail",
                         userEmail: customerEmail,
                         userName: rName,
@@ -659,7 +627,7 @@
             document.querySelectorAll(".pay-method-label").forEach(label => {
                 label.addEventListener("click", async (e) => {
                     e.preventDefault(); // 기본 체크 동작 억제 후 커스텀 처리
-                    
+
                     const radio = label.querySelector("input[name='danal-payment-method']");
                     if (radio) {
                         radio.checked = true;
@@ -672,7 +640,7 @@
             if (urlParams.get('status') === 'fail') showCancelModal(urlParams.get('message') || "결제에 실패했습니다.");
         });
     </script>
-<script src="/static/globalWholesale.js?v=148.0"></script>
+<script src="/static/globalWholesale.js?v=149.0"></script>
 <footer class="main-footer">
                 <hr class="footer-divider">
                 <div class="footer-info">
@@ -681,8 +649,8 @@
                         <span style="color: #ccc; margin: 0 8px;">|</span>
                         <a href="/contact" class="footer-terms-link" style="color: #000000 !important; font-weight: 700;">문의하기</a>
                         <span style="color: #ccc; margin: 0 8px;">|</span>
-                        <a href="/static/terms.html" class="footer-terms-link">이용약관</a> 
-                        <span style="color: #ccc; margin: 0 8px;">|</span> 
+                        <a href="/static/terms.html" class="footer-terms-link">이용약관</a>
+                        <span style="color: #ccc; margin: 0 8px;">|</span>
                         <a href="/static/privacy.html" class="footer-terms-link">개인정보처리방침</a>
                     </p>
                     <p>상호명 및 호스트 서비스 제공 : 주식회사 키제이</p>

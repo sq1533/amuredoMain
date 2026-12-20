@@ -127,13 +127,13 @@ config_path = os.path.join(os.path.dirname(__file__), "database", "firebase_conf
 try:
     if not firebase_admin._apps:
         cred = credentials.Certificate(cred_path)
-        
+
         # RTDB URL 설정 파일 로드
         db_options = {}
         if os.path.exists(config_path):
             with open(config_path, "r", encoding="utf-8") as cf:
                 db_options = json.load(cf)
-                
+
         firebase_admin.initialize_app(cred, db_options)
     db = firestore.client()
 except Exception as e:
@@ -331,43 +331,6 @@ def serve_login():
 # 외부 데이터 통신용 API 엔드포인트
 # ---------------------------------------------------------
 
-@app.get("/api/items/best/{event_type}")
-def get_best_items(request: Request, event_type: str):
-    """
-    메인 페이지의 'Productive Line-up' 섹션에 들어갈 아이템 리스트를 이벤트 타입별로 조회합니다.
-    event_type: focus, meeting, drive, holiday 등
-    """
-    if db is None:
-        return {"items": [], "error": "Firebase 연동 불가"}
-        
-    try:
-        # 요청된 event_type 필드와 일치하는 문서들만 조회
-        docs = db.collection('item_ato').where('event', '==', event_type).stream()
-        
-        is_wholesale = request.session.get("is_wholesale", False)
-        
-        real_items = []
-        for doc in docs:
-            data = doc.to_dict()
-            paths = data.get("paths", [])
-            image_url = paths[0] if (paths and len(paths) > 0) else "/static/img/ready.webp"
-            
-            formatted_price = _format_item_price(data, is_wholesale)
-
-            real_items.append({
-                "id": doc.id,
-                "name": data.get("name", "이름 없음"),
-                "price": formatted_price,
-                "image_url": image_url,
-                "category": data.get("category", "") # 소재/특징 태그용
-            })
-            
-        return {"items": real_items}
-        
-    except Exception as e:
-        logger.error(f"🔥 Best 아이템({event_type}) 조회 에러: {e}")
-        return {"items": [], "error": "데이터를 불러오지 못했습니다."}
-
 @app.get("/api/items/search")
 def search_items(request: Request, q: str = ""):
     """
@@ -377,12 +340,12 @@ def search_items(request: Request, q: str = ""):
     """
     if db is None:
         return {"items": [], "error": "Firebase DB가 연결되지 않았습니다."}
-    
+
     try:
         q_clean = q.strip()
         if not q_clean:
             return {"items": []}
-            
+
         is_wholesale = request.session.get("is_wholesale", False)
         q_lower = q_clean.lower()
         real_items = []
@@ -405,16 +368,16 @@ def search_items(request: Request, q: str = ""):
                 if doc_id in seen_ids:
                     continue
                 name = str(data.get("name", ""))
-                
+
                 if q_lower not in name.lower():
                     continue
-                    
+
                 seen_ids.add(doc_id)
                 paths = data.get("paths", [])
                 image_url = paths[0] if (paths and len(paths) > 0) else "/static/img/ready.webp"
-                
+
                 formatted_price = _format_item_price(data, is_wholesale)
-                    
+
                 real_items.append({
                     "id": doc_id,
                     "name": name,
@@ -423,10 +386,10 @@ def search_items(request: Request, q: str = ""):
                     "category": str(data.get("category", "")),
                     "on_sale": _is_item_on_sale(data)
                 })
-            
+
         logger.info(f"🔍 검색 완료: 키워드 '{q_clean}'로 {len(real_items)}개 상품 매칭됨 (item + item_ato).")
         return {"items": real_items}
-        
+
     except Exception as e:
         logger.error(f"🔥 상품 검색 중 에러 발생: {e}")
         return {"items": [], "error": "데이터를 불러오지 못했습니다."}
@@ -439,21 +402,21 @@ def get_items_by_category(request: Request, category: str):
     """
     if db is None:
         return {"items": [], "error": "Firebase DB가 연결되지 않았습니다."}
-        
+
     try:
         # 아무래도 시리즈(oxford, denim, linen)는 'item' 컬렉션, 안티오크 시리즈는 'item_ato' 컬렉션 조회
         target_collection = 'item' if category in {"oxford", "denim", "linen"} else 'item_ato'
         docs = db.collection(target_collection).where('sort', '==', category).stream()
-        
+
         is_wholesale = request.session.get("is_wholesale", False)
-        
+
         real_items = []
         for doc in docs:
             data = doc.to_dict()
             paths = data.get("paths", [])
             # 사진이 없어도 안전하게 처리
             image_url = paths[0] if (paths and len(paths) > 0) else "/static/img/ready.webp"
-            
+
             formatted_price = _format_item_price(data, is_wholesale)
 
             # 프론트엔드 모바일 UX 향상을 위한 이름, 가격, 컬러 및 출시일(created_at) 추가 전송
@@ -467,10 +430,10 @@ def get_items_by_category(request: Request, category: str):
                 "created_at": str(data.get("created_at", "")).strip(),
                 "on_sale": _is_item_on_sale(data)
             })
-            
+
         logger.info(f"✅ Firebase 조회 완료: '{category}' 카테고리의 하단 텍스트형 {len(real_items)}개 아이템 전달.")
         return {"items": real_items}
-        
+
     except Exception as e:
         logger.error(f"🔥 카테고리 데이터 파싱 중 에러 발생: {e}")
         return {"items": [], "error": "데이터를 불러오지 못했습니다."}
@@ -558,32 +521,32 @@ def get_item_detail(request: Request, item_id: str):
     """
     if db is None:
         return {"error": "Firebase DB가 연결되지 않았습니다."}
-        
+
     try:
         # 단일 문서 직접 포인팅 조회 (item_ato 우선 확인 후 없으면 item 컬렉션 확인)
         doc_ref = db.collection('item_ato').document(item_id)
         doc = doc_ref.get()
         if not doc.exists:
             doc = db.collection('item').document(item_id).get()
-        
+
         if not doc.exists:
             return {"error": "해당 상품을 찾을 수 없습니다.", "status": 404}
-            
+
         data = doc.to_dict()
-        
+
 
         paths = data.get("paths", [])
-        
+
         # 만약 이미지가 아예 없다면 임시 이미지라도 할당
         if not paths:
             paths = ["/static/img/ready.webp"]
-            
+
         is_wholesale = request.session.get("is_wholesale", False)
         formatted_price = _format_item_price(data, is_wholesale)
-            
+
         # 사용자가 아직 'desc'를 DB에 넣지 않은 상태를 대비한 고급스러운 대체 텍스트
         fallback_desc = "amuredo만의 시그니처 감성이 돋보이는 모던 프리미엄 컬렉션입니다.\n미니멀하면서도 감각적인 디테일이 당신의 일상에 특별하고 세련된 포인트를 더해줍니다."
-        
+
         code_val = str(data.get("code", ""))
         raw_model = data.get("model", [])
         if isinstance(raw_model, list):
@@ -596,10 +559,10 @@ def get_item_detail(request: Request, item_id: str):
         manufacturer_val = ""
         country_val = ""
         material_val = ""
-        
+
         # 1. 일차적으로 개별 아이템(item) 컬렉션에 등록된 기존 desc를 가져옵니다.
         final_desc = str(data.get("desc", ""))
-        
+
         if code_val:
             try:
                 code_doc = db.collection('code').document(code_val).get()
@@ -611,11 +574,11 @@ def get_item_detail(request: Request, item_id: str):
                     manufacturer_val = code_data.get("manufacturer", "")
                     country_val = code_data.get("country", "")
                     material_val = code_data.get("material", "")
-                    
+
                     # 🏁 신규 로직: code 컬렉션 서랍장에 공통 desc가 작성되어 있다면 이것을 '상품 코멘트'로 덮어씌웁니다.
                     if "desc" in code_data and str(code_data["desc"]).strip():
                         final_desc = str(code_data["desc"])
-                        
+
             except Exception as code_db_err:
                 logger.error(f"🔥 코멘트 및 스펙 컬렉션(code) 연동 에러 발생: {code_db_err}")
 
@@ -643,10 +606,10 @@ def get_item_detail(request: Request, item_id: str):
             "id": doc.id,
             "name": data.get("name", "이름 없음"),
             "price": formatted_price,
-            "paths": paths,       
+            "paths": paths,
             "sort": data.get("sort", "unclassified"),
             "sort_urls": sort_urls,
-            "code": code_val,      
+            "code": code_val,
             # 상세 페이지 룩북 전용 모델 배열 (item_ato 또는 item 문서의 model 필드)
             "model": models,
             "models": models,
@@ -661,32 +624,11 @@ def get_item_detail(request: Request, item_id: str):
             # 판매중 여부 (event == 'open'일 때만 True)
             "on_sale": _is_item_on_sale(data)
         }
-        
+
     except Exception as e:
         logger.error(f"🔥 상세 페이지 조회 에러 발생: {e}")
         return {"error": "데이터를 불러오지 못했습니다.", "status": 500}
 
-@app.get("/api/about")
-def get_about_info():
-    """
-    브랜드 소셜 채널 및 스토어 URL 정보를 각각의 문서에서 조회합니다.
-    Firebase: 'about' collection -> 각 문서(naverStore, blog, instargram)의 'url' 필드
-    """
-    if db is None:
-        return {"naverStore": "", "blog": "", "instargram": ""}
-        
-    try:
-        keys = ("naverStore", "blog", "instargram")
-        refs = [db.collection('about').document(k) for k in keys]
-        result = {k: "" for k in keys}
-        for snap in db.get_all(refs):
-            if snap.exists:
-                result[snap.id] = (snap.to_dict() or {}).get("url", "")
-        return result
-        
-    except Exception as e:
-        logger.error(f"🔥 About 정보 상세 조회 에러: {e}")
-        return {"naverStore": "", "blog": "", "instargram": ""}
 @app.get("/api/items/{item_id}/related")
 def get_related_items(item_id: str):
     """
@@ -696,7 +638,7 @@ def get_related_items(item_id: str):
     """
     if db is None:
         return {"items": [], "error": "Firebase 연결 안됨"}
-        
+
     try:
         # 1. 현재 타겟팅된 아이템의 원본 문서를 찾아 code 값 파악 (item_ato 우선, 없으면 item)
         source_collection = 'item_ato'
@@ -706,91 +648,38 @@ def get_related_items(item_id: str):
             target_doc = db.collection('item').document(item_id).get()
         if not target_doc.exists:
             return {"items": [], "error": "원본 상품이 존재하지 않습니다."}
-            
+
         target_data = target_doc.to_dict()
         target_code = target_data.get("code")
-        
+
         # 코드가 아예 배정되지 않은 경우 빠른 패스
         if not target_code:
             return {"items": []}
-            
+
         # 2. 동일한 코드를 가진 컬렉션 전체 스캔 (서버단 필터링)
         matched_docs = db.collection(source_collection).where('code', '==', target_code).stream()
-        
+
         related_items = []
         for doc in matched_docs:
             if doc.id == item_id:
                 continue # 자기 자신은 연관 상품에서 탈락(스킵)시킵니다.
-                
+
             data = doc.to_dict()
             paths = data.get("paths", [])
             first_image = paths[0] if paths else "/static/img/ready.webp"
-            
+
             related_items.append({
                 "id": doc.id,
                 "name": data.get("name", "이름 없음"),
                 "path": first_image
             })
-            
+
         return {"items": related_items}
-        
+
     except Exception as e:
         logger.error(f"🔥 연관 상품 조회 에러 발생: {e}")
         return {"items": [], "error": "데이터를 불러오지 못했습니다."}
 
-@app.get("/api/promotions")
-def get_promotions():
-    """
-    메인 페이지 하단(1:2 가로비율) 프로모션(code) 컨테이너 전용 엔드포인트
-    'code' 컬렉션에 들어있는 문서의 image_path 와 info 필드를 가져옵니다.
-    """
-    if db is None:
-        return {"items": [], "error": "Firebase 연결 안됨"}
-        
-    try:
-        promo_docs = db.collection('code').stream()
-        results = []
-        for doc in promo_docs:
-            data = doc.to_dict()
-            results.append({
-                "id": doc.id,
-                "path": data.get("path", "https://via.placeholder.com/600x600.png?text=No+Image"),
-                "info": data.get("info", "상품 코드 프로모션 정보가 없습니다.")
-            })
-        return {"items": results}
-    except Exception as e:
-        logger.error(f"🔥 프로모션 데이터 호출 에러: {e}")
-        return {"items": [], "error": "데이터를 불러오지 못했습니다."}
-
-@app.get("/api/promo-redirect/{promo_code}")
-def promo_redirect(promo_code: str):
-    """
-    프로모션(code)의 상세보기 클릭 시, item 컬렉션에서 해당 code를 가진 가장 첫 번째 상품 ID를 찾아
-    상세 페이지로 강제 다이렉트(Redirect)시켜주는 징검다리 API 입니다.
-    """
-    if db is None:
-        return {"error": "Firebase 연결 안됨"}
-        
-    try:
-        # DB 부하 최소화를 위해 매칭되는 상품 중 제일 첫 1개(limit)만 뽑아옵니다 (item 및 item_ato 모두 확인).
-        target_item_id = None
-        for col_name in ('item', 'item_ato'):
-            matched_items = db.collection(col_name).where('code', '==', promo_code).limit(1).stream()
-            for doc in matched_items:
-                target_item_id = doc.id
-                break
-            if target_item_id:
-                break
-            
-        if target_item_id:
-            # 찾은 실제 아이템의 ID를 라우팅 주소로 조합해 브라우저를 이동시킵니다
-            return RedirectResponse(url=f"/item/{target_item_id}")
-        else:
-            return HTMLResponse("<h1>해당 프로모션과 연결된 상품을 찾을 수 없습니다.</h1>", status_code=404)
-            
-    except Exception as e:
-        logger.error(f"🔥 프로모션 리다이렉트 에러: {e}")
-        return HTMLResponse(f"<h1>서버 에러 발생: {e}</h1>", status_code=500)
 # -------------------------------------------------------------
 # 6. 문의하기(Contact) 및 텔레그램 연동 API
 # -------------------------------------------------------------
@@ -821,7 +710,7 @@ async def handle_contact_form(
     # 1. 이메일 유효성 검사
     try:
         validate_email(email)
-    except EmailNotValidError as e:
+    except EmailNotValidError:
         return {"status": "error", "message": "이메일 형식이 올바르지 않습니다."}
 
     # 2. 개인정보 동의 여부 확인
@@ -849,23 +738,23 @@ async def handle_contact_form(
     if images:
         if len(images) > 5:
             return {"status": "error", "message": "이미지는 최대 5개까지만 첨부할 수 있습니다."}
-        
+
         allowed_extensions = {".jpg", ".jpeg", ".png", ".webp"}
         for img in images:
             # 파일이 비어있는지 체크 (FastAPI 특성상 빈 값도 리스트에 들어올 수 있음)
             if not img.filename:
                 continue
-                
+
             # 확장자 체크
             ext = os.path.splitext(img.filename)[1].lower()
             if ext not in allowed_extensions:
                 return {"status": "error", "message": f"허용되지 않은 파일 형식입니다: {img.filename}"}
-            
+
             # 크기 체크 (2MB = 2 * 1024 * 1024 bytes)
             content = await img.read()
             if len(content) > 2 * 1024 * 1024:
                 return {"status": "error", "message": f"파일 크기가 2MB를 초과합니다: {img.filename}"}
-            
+
             # 이미지 저장을 위해 포인터 리셋 후 리스트에 보관하거나 바이너리 유지
             validated_images.append((img.filename, content))
 

@@ -7,10 +7,10 @@
     <meta name="description" content="아무래도 안경 온라인 주문 결제 서비스입니다.">
     <link rel="icon" href="/static/img/icon.webp" type="image/webp">
     <link rel="apple-touch-icon" href="/static/img/icon.webp">
-    
+
     <!-- Pretendard 메인 폰트 & 전역 style 연결 -->
     <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
-    <link rel="stylesheet" href="/static/style.css?v=148.0">
+    <link rel="stylesheet" href="/static/style.css?v=149.0">
 
     <!-- 다날 결제 SDK 및 다음 주소검색 API -->
     <script src="https://t1.kakaocdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js"></script>
@@ -130,15 +130,6 @@
             font-weight: 800;
             color: #333;
         }
-        .item-cat {
-            font-size: var(--fs-s);
-            font-weight: 700;
-            color: #4A2E1B;
-            background: #eef7fe;
-            padding: 2px 6px;
-            border-radius: 0;
-            align-self: flex-start;
-        }
         .item-price {
             font-size: var(--fs-m);
             font-weight: 800;
@@ -195,8 +186,6 @@
             color: #4A2E1B;
             letter-spacing: -0.5px;
         }
-
-
 
         /* 결제 실행 버튼 */
         .btn-checkout-submit {
@@ -315,10 +304,6 @@
         .pay-method-label input[type="radio"]:checked + .pay-method-card {
             background: #f2f7ff;
         }
-        .pay-method-icon {
-            font-size: 1.8rem;
-            margin-bottom: 8px;
-        }
         .pay-method-name {
             font-size: 1.15rem;
             font-weight: 800;
@@ -345,9 +330,6 @@
             }
             .pay-method-card {
                 padding: 15px 10px;
-            }
-            .pay-method-icon {
-                font-size: 1.5rem;
             }
             .pay-method-name {
                 font-size: 0.85rem;
@@ -432,7 +414,6 @@
                 </nav>
                 <div class="nav-overlay" id="navOverlay"></div>
             </header>
-
 
     <div class="checkout-wrapper">
         <h1 class="checkout-title">온라인 주문 결제</h1>
@@ -555,7 +536,6 @@
         </div>
     </div>
 
-
     <script>
         document.addEventListener("DOMContentLoaded", () => {
             const urlParams = new URLSearchParams(window.location.search);
@@ -666,7 +646,7 @@
                 Promise.all(itemPromises)
                 .then(results => {
                     itemsData = results;
-                    
+
                     renderCheckoutDetails();
                 })
                 .catch(err => showError("상품 정보 로드 실패: " + err.message));
@@ -722,7 +702,6 @@
                 btnPaymentSubmit.disabled = selectedItems.length === 0 || currentTotalAmount === 0;
             }
 
-
             // 5. 결제 진행 함수 정의 및 결제수단 클릭 이벤트 바인딩
             async function requestCheckout(selectedMethod) {
                 if (selectedItems.length === 0 || currentTotalAmount === 0) {
@@ -737,7 +716,7 @@
                     const phoneInput = document.getElementById("deliveryPhone");
                     const addressInput = document.getElementById("deliveryAddress");
                     const detailInput = document.getElementById("detailAddress");
-                    
+
                     phoneVal = phoneInput ? phoneInput.value.trim() : "";
                     const baseAddressVal = addressInput ? addressInput.value.trim() : "";
                     const detailAddressVal = detailInput ? detailInput.value.trim() : "";
@@ -820,8 +799,6 @@
                         paymentsMethod: selectedMethod
                     };
 
-
-
                     await danalPayments.requestPayment(paymentParams);
 
                 } catch (e) {
@@ -836,7 +813,7 @@
             document.querySelectorAll(".pay-method-label").forEach(label => {
                 label.addEventListener("click", async (e) => {
                     e.preventDefault(); // 기본 체크 동작 억제 후 커스텀 처리
-                    
+
                     const radio = label.querySelector("input[name='danal-payment-method']");
                     if (radio) {
                         radio.checked = true;
@@ -878,7 +855,7 @@
             }
         });
     </script>
-    <script src="/static/globalWholesale.js?v=148.0"></script>
+    <script src="/static/globalWholesale.js?v=149.0"></script>
 <footer class="main-footer">
                 <hr class="footer-divider">
                 <div class="footer-info">
@@ -887,8 +864,8 @@
                         <span style="color: #ccc; margin: 0 8px;">|</span>
                         <a href="/contact" class="footer-terms-link" style="color: #000000 !important; font-weight: 700;">문의하기</a>
                         <span style="color: #ccc; margin: 0 8px;">|</span>
-                        <a href="/static/terms.html" class="footer-terms-link">이용약관</a> 
-                        <span style="color: #ccc; margin: 0 8px;">|</span> 
+                        <a href="/static/terms.html" class="footer-terms-link">이용약관</a>
+                        <span style="color: #ccc; margin: 0 8px;">|</span>
                         <a href="/static/privacy.html" class="footer-terms-link">개인정보처리방침</a>
                     </p>
                     <p>상호명 및 호스트 서비스 제공 : 주식회사 키제이</p>

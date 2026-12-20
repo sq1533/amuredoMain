@@ -14,11 +14,11 @@ async def process_payment_fail(request: Request, code: Optional[str] = None, mes
     code = code or "UNKNOWN"
     message = message or "결제 중 오류가 발생했거나 취소되었습니다."
     orderId = orderId or "UNKNOWN"
-    
+
     logger.error(f"🔥 결제 실패 콜백: {code} - {message} (주문ID: {orderId})")
-    
+
     order_id_html = f"<div class='info-row'><span class='info-label'>주문 번호</span><span class='info-value'>{orderId}</span></div>" if orderId != "UNKNOWN" else ""
-    
+
     html_content = f"""
     <!DOCTYPE html>
     <html lang="ko">

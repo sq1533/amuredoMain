@@ -120,7 +120,7 @@ def register_wholesale(
 
         # DB 호출 지연 (서버 초기화 완료 후 요청 시점에만 호출됨)
         db = firestore.client()
-        
+
         # 1. 중복 이메일 체크
         user_ref = db.collection('wholesale_users').document(email)
         if user_ref.get().exists:
@@ -146,7 +146,7 @@ def register_wholesale(
             f"🏢 사업자번호: {business_number}\n\n"
             f"위 정보를 확인 후 관리자 페이지에서 승인 처리를 진행해 주세요."
         )
-        
+
         background_tasks.add_task(
             send_telegram_wholesale_notification,
             token=TELEGRAM_BOT_TOKEN,
@@ -192,7 +192,7 @@ def login_wholesale(
 
         # DB 호출 지연
         db = firestore.client()
-        
+
         user_ref = db.collection('wholesale_users').document(email)
         user_doc = user_ref.get()
 
@@ -263,15 +263,15 @@ async def sync_cart(request: Request):
     user_role = request.session.get("user_role")
     if not user_id or not user_role:
         raise HTTPException(status_code=401, detail="로그인이 필요합니다.")
-    
+
     try:
         body = await request.json()
         cart_data = body.get("cart", [])
-        
+
         sanitized_email = sanitize_email_for_rtdb(user_id)
         ref = rtdb.reference(f"cart/{sanitized_email}")
         await run_in_threadpool(ref.set, cart_data)
-        
+
         return {"status": "success", "message": "장바구니가 동기화되었습니다."}
     except Exception as e:
         logger.error(f"🔥 RTDB 장바구니 동기화 에러: {e}")
@@ -283,14 +283,14 @@ def load_cart(request: Request):
     user_role = request.session.get("user_role")
     if not user_id or not user_role:
         return {"status": "error", "message": "로그인이 필요합니다.", "cart": []}
-        
+
     try:
         sanitized_email = sanitize_email_for_rtdb(user_id)
         ref = rtdb.reference(f"cart/{sanitized_email}")
         cart_data = ref.get()
         if cart_data is None:
             cart_data = []
-            
+
         return {"status": "success", "cart": cart_data}
     except Exception as e:
         logger.error(f"🔥 RTDB 장바구니 로드 에러: {e}")
@@ -303,15 +303,15 @@ def get_my_info(request: Request):
         email = request.session.get("user_id")
         if not email or not request.session.get("is_wholesale"):
             return {"status": "error", "message": "로그인이 필요합니다."}
-            
+
         db = firestore.client()
         user_doc = db.collection('wholesale_users').document(email).get()
         if not user_doc.exists:
             return {"status": "error", "message": "사용자 정보를 찾을 수 없습니다."}
-            
+
         user_data = user_doc.to_dict()
         return {
-            "status": "success", 
+            "status": "success",
             "user": {
                 "name": user_data.get("name"),
                 "email": user_data.get("email"),
@@ -339,7 +339,7 @@ def change_password(
         user_doc = user_ref.get()
         if not user_doc.exists:
             return {"status": "error", "message": "사용자 정보를 찾을 수 없습니다."}
-            
+
         user_data = user_doc.to_dict()
         db_password = user_data.get("password", "")
 
@@ -355,9 +355,9 @@ def change_password(
         # 3. 새 비밀번호 해싱 후 업데이트
         hashed_new_pwd = get_password_hash(new_password)
         user_ref.update({"password": hashed_new_pwd})
-        
+
         return {"status": "success", "message": "비밀번호가 성공적으로 변경되었습니다."}
-        
+
     except Exception as e:
         logger.error(f"🔥 비밀번호 변경 중 에러: {e}")
         return {"status": "error", "message": "요청을 처리하는 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요."}
@@ -390,12 +390,107 @@ def is_under_14(birthyear_str: str, birth_md: str = None) -> bool:
     # 생일 정보가 없으면 연도 차이로 판정 (연말생 오탐을 막기 위해 14세도 보수적으로 제한)
     return (today.year - birth_year) <= 14
 
+
+async def _complete_social_login(
+    request: Request,
+    *,
+    email: str,
+    name: str,
+    mobile: str,
+    birthyear,
+    birthday,
+    provider: str,
+    check_age_only_with_birthyear: bool = False,
+):
+    """
+    네이버/카카오 콜백 공통 처리:
+    기존 회원은 로그인 세션·장바구니 쿠키를 발급하고, 신규 회원은 약관 동의·연령 검증 후 가입시킵니다.
+    """
+    db = firestore.client()
+    user_ref = db.collection('general_users').document(email)
+    user_doc = await run_in_threadpool(user_ref.get)
+
+    # 세션에서 마지막 방문 페이지 획득 및 제거
+    next_url = request.session.pop("social_next", None)
+
+    if user_doc.exists and user_doc.to_dict().get("role") != "out":
+        # [A] 기존 일반 회원 로그인 처리
+        request.session.pop("social_agree", None)  # 불필요한 동의 세션 정리
+        request.session["user_id"] = email
+        request.session["user_role"] = "general"
+        request.session["is_wholesale"] = False
+
+        target_url = next_url if next_url else "/"
+        response = RedirectResponse(url=target_url)
+        response.set_cookie(key="amuredo_role", value="general", max_age=2592000, path="/")
+
+        # Firebase RTDB에서 일반 회원 장바구니 데이터를 읽어 쿠키에 주입
+        try:
+            sanitized_email = sanitize_email_for_rtdb(email)
+            ref = rtdb.reference(f"cart/{sanitized_email}")
+            cart_data = await run_in_threadpool(ref.get)
+            if cart_data:
+                response.set_cookie(
+                    key="general_cart",
+                    value=urllib.parse.quote(json.dumps(cart_data)),
+                    max_age=2592000,
+                    path="/"
+                )
+        except Exception as ce:
+            logger.error(f"🔥 {provider} 로그인 콜백 중 RTDB 장바구니 로드 실패: {ce}")
+
+        return response
+
+    # [B] 신규 일반 회원가입 절차 진행
+    # 만 14세 미만 검증 (provider 특성상 생년월일이 없을 때 검증을 생략해야 하는 경우를 지원)
+    if not (check_age_only_with_birthyear and not birthyear) and is_under_14(birthyear, birthday):
+        return RedirectResponse(url="/login?error=under_14")
+
+    # 소셜 회원가입 시 약관 동의 세션 검증
+    social_agree = request.session.pop("social_agree", False)
+    if not social_agree:
+        return RedirectResponse(url="/login?error=agreement_required")
+
+    new_user_data = {
+        "name": name,
+        "email": email,
+        "phoneNumber": mobile,
+        "age_year": birthyear if birthyear else "",
+        "birth": birthday if birthday else "",
+        "role": "general",
+        "provider": provider,
+        "created_at": firestore.SERVER_TIMESTAMP,
+        "terms_agreed": True,
+        "terms_agreed_at": firestore.SERVER_TIMESTAMP,
+        "terms_version": "v1.0",
+        "privacy_agreed": True,
+        "privacy_agreed_at": firestore.SERVER_TIMESTAMP,
+        "privacy_version": "v1.0"
+    }
+    await run_in_threadpool(user_ref.set, new_user_data)
+
+    # 신규 가입 즉시 세션 및 쿠키 로그인 처리
+    request.session["user_id"] = email
+    request.session["user_role"] = "general"
+    request.session["is_wholesale"] = False
+
+    # 이전 주소가 있다면 가입 성공 파라미터를 결합, 없으면 홈으로 보냄
+    if next_url:
+        target_url = next_url + ("&signup=success" if "?" in next_url else "?signup=success")
+    else:
+        target_url = "/?signup=success"
+
+    response = RedirectResponse(url=target_url)
+    response.set_cookie(key="amuredo_role", value="general", max_age=2592000, path="/")
+    return response
+
+
 # 1) 네이버 인가 코드 요청 및 리다이렉트
 @router.get("/login/naver")
 async def naver_login(request: Request, next: str = None, agree: bool = False):
     if not NAVER_CLIENT_ID or not NAVER_REDIRECT_URI:
         raise HTTPException(status_code=500, detail="네이버 API 설정이 완료되지 않았습니다. database/naver_api.json을 생성해 주세요.")
-    
+
     # 이전 페이지 경로 기억
     if next:
         request.session["social_next"] = next
@@ -406,21 +501,21 @@ async def naver_login(request: Request, next: str = None, agree: bool = False):
 
     # CSRF 방지를 위한 state 난수 생성
     state = secrets.token_hex(16)
-    
+
     redirect_uri = get_social_redirect_uri(request, "naver")
-    
+
     params = {
         "response_type": "code",
         "client_id": NAVER_CLIENT_ID,
         "redirect_uri": redirect_uri,
         "state": state
     }
-    
+
     authorization_url = f"https://nid.naver.com/oauth2.0/authorize?{urllib.parse.urlencode(params)}"
-    
+
     # state 검증을 위해 세션에 임시 저장
     request.session["naver_state"] = state
-    
+
     return RedirectResponse(url=authorization_url)
 
 # 2) 네이버 인증 성공 콜백 및 회원가입/로그인 스위치 처리
@@ -429,16 +524,16 @@ async def naver_callback(request: Request, code: str = None, state: str = None, 
     if error:
         # 사용자가 네이버 로그인을 취소하거나 오류가 발생한 경우
         return RedirectResponse(url="/login?error=cancel")
-        
+
     if not code or not state:
         raise HTTPException(status_code=400, detail="잘못된 요청입니다. 인가 코드 또는 상태 값이 누락되었습니다.")
-        
+
     # CSRF 보안 검증: 로그인 시작 시 세션에 저장한 state와 일치하지 않으면 인증을 중단합니다.
     saved_state = request.session.pop("naver_state", None)
     if not saved_state or saved_state != state:
         logger.error("🔥 네이버 로그인 State CSRF 검증 실패: 인증을 중단합니다.")
         return RedirectResponse(url="/login?error=state_mismatch")
-         
+
     # 토큰 교환 요청
     token_url = "https://nid.naver.com/oauth2.0/token"
     token_params = {
@@ -448,29 +543,29 @@ async def naver_callback(request: Request, code: str = None, state: str = None, 
         "code": code,
         "state": state
     }
-    
+
     try:
         token_res = await run_in_threadpool(requests.post, token_url, params=token_params, timeout=10)
         if token_res.status_code != 200:
             return RedirectResponse(url="/login?error=token_failed")
-            
+
         token_data = token_res.json()
         access_token = token_data.get("access_token")
         if not access_token:
             return RedirectResponse(url="/login?error=no_token")
-            
+
         # 사용자 프로필 조회
         profile_url = "https://openapi.naver.com/v1/nid/me"
         headers = {"Authorization": f"Bearer {access_token}"}
         profile_res = await run_in_threadpool(requests.get, profile_url, headers=headers, timeout=10)
-        
+
         if profile_res.status_code != 200:
             return RedirectResponse(url="/login?error=profile_failed")
-            
+
         profile_data = profile_res.json()
         if profile_data.get("resultcode") != "00":
             return RedirectResponse(url="/login?error=profile_data_invalid")
-            
+
         naver_user = profile_data.get("response", {})
         naver_id = naver_user.get("id")
         email = naver_user.get("email")
@@ -478,89 +573,20 @@ async def naver_callback(request: Request, code: str = None, state: str = None, 
         mobile = naver_user.get("mobile", "").replace("-", "") # 하이픈 제거
         birthyear = naver_user.get("birthyear")
         birthday = naver_user.get("birthday") # MM-DD
-        
+
         if not naver_id or not email:
             return RedirectResponse(url="/login?error=essential_data_missing")
-            
-        # DB 연결 및 일반 회원 컬렉션('general_users') 조회 (스레드풀 비동기 위임)
-        db = firestore.client()
-        user_ref = db.collection('general_users').document(email)
-        user_doc = await run_in_threadpool(user_ref.get)
-        
-        # 세션에서 마지막 방문 페이지 획득 및 제거
-        next_url = request.session.pop("social_next", None)
-        
-        if user_doc.exists and user_doc.to_dict().get("role") != "out":
-            # [A] 기존 일반 회원 로그인 처리
-            request.session.pop("social_agree", None)  # 불필요한 동의 세션 정리
-            request.session["user_id"] = email
-            request.session["user_role"] = "general"
-            request.session["is_wholesale"] = False
-            
-            target_url = next_url if next_url else "/"
-            response = RedirectResponse(url=target_url)
-            response.set_cookie(key="amuredo_role", value="general", max_age=2592000, path="/")
-            
-            # Firebase RTDB에서 일반 회원 장바구니 데이터를 읽어 쿠키에 주입
-            try:
-                sanitized_email = sanitize_email_for_rtdb(email)
-                ref = rtdb.reference(f"cart/{sanitized_email}")
-                cart_data = await run_in_threadpool(ref.get)
-                if cart_data:
-                    response.set_cookie(
-                        key="general_cart",
-                        value=urllib.parse.quote(json.dumps(cart_data)),
-                        max_age=2592000,
-                        path="/"
-                    )
-            except Exception as ce:
-                logger.error(f"🔥 네이버 로그인 콜백 중 RTDB 장바구니 로드 실패: {ce}")
-                
-            return response
-        else:
-            # [B] 신규 일반 회원가입 절차 진행
-            # 만 14세 미만 검증
-            if is_under_14(birthyear, birthday):
-                return RedirectResponse(url="/login?error=under_14")
-                
-            # 소셜 회원가입 시 약관 동의 세션 검증
-            social_agree = request.session.pop("social_agree", False)
-            if not social_agree:
-                return RedirectResponse(url="/login?error=agreement_required")
-                
-            new_user_data = {
-                "name": name,
-                "email": email,
-                "phoneNumber": mobile,
-                "age_year": birthyear,
-                "birth": birthday,
-                "role": "general",
-                "provider": "naver",
-                "created_at": firestore.SERVER_TIMESTAMP,
-                "terms_agreed": True,
-                "terms_agreed_at": firestore.SERVER_TIMESTAMP,
-                "terms_version": "v1.0",
-                "privacy_agreed": True,
-                "privacy_agreed_at": firestore.SERVER_TIMESTAMP,
-                "privacy_version": "v1.0"
-            }
-            await run_in_threadpool(user_ref.set, new_user_data)
-            
-            # 신규 가입 즉시 세션 및 쿠키 로그인 처리
-            request.session["user_id"] = email
-            request.session["user_role"] = "general"
-            request.session["is_wholesale"] = False
-            
-            # 이전 주소가 있다면 가입 성공 파라미터를 결합, 없으면 홈으로 보냄
-            if next_url:
-                target_url = next_url + ("&signup=success" if "?" in next_url else "?signup=success")
-            else:
-                target_url = "/?signup=success"
-                
-            response = RedirectResponse(url=target_url)
-            response.set_cookie(key="amuredo_role", value="general", max_age=2592000, path="/")
-            return response
-            
+
+        return await _complete_social_login(
+            request,
+            email=email,
+            name=name,
+            mobile=mobile,
+            birthyear=birthyear,
+            birthday=birthday,
+            provider="naver",
+        )
+
     except Exception as e:
         logger.error(f"🔥 네이버 로그인 진행 중 심각한 예외 발생: {e}")
         return RedirectResponse(url="/login?error=system_error")
@@ -574,7 +600,7 @@ async def naver_callback(request: Request, code: str = None, state: str = None, 
 async def kakao_login(request: Request, next: str = None, agree: bool = False):
     if not KAKAO_CLIENT_ID or not KAKAO_REDIRECT_URI:
         raise HTTPException(status_code=500, detail="카카오 API 설정이 완료되지 않았습니다. database/kakao_api.json을 생성해 주세요.")
-    
+
     # 이전 페이지 경로 기억
     if next:
         request.session["social_next"] = next
@@ -585,21 +611,21 @@ async def kakao_login(request: Request, next: str = None, agree: bool = False):
 
     # CSRF 방지를 위한 state 난수 생성
     state = secrets.token_hex(16)
-    
+
     redirect_uri = get_social_redirect_uri(request, "kakao")
-    
+
     params = {
         "client_id": KAKAO_CLIENT_ID,
         "redirect_uri": redirect_uri,
         "response_type": "code",
         "state": state
     }
-    
+
     authorization_url = f"https://kauth.kakao.com/oauth/authorize?{urllib.parse.urlencode(params)}"
-    
+
     # state 검증을 위해 세션에 임시 저장
     request.session["kakao_state"] = state
-    
+
     return RedirectResponse(url=authorization_url)
 
 # 2) 카카오 인증 성공 콜백 및 회원가입/로그인 스위치 처리
@@ -608,22 +634,22 @@ async def kakao_callback(request: Request, code: str = None, state: str = None, 
     if error:
         # 사용자가 카카오 로그인을 취소하거나 오류가 발생한 경우
         return RedirectResponse(url="/login?error=cancel")
-        
+
     if not code or not state:
         raise HTTPException(status_code=400, detail="잘못된 요청입니다. 인가 코드 또는 상태 값이 누락되었습니다.")
-        
+
     # CSRF 보안 검증: 로그인 시작 시 세션에 저장한 state와 일치하지 않으면 인증을 중단합니다.
     saved_state = request.session.pop("kakao_state", None)
     if not saved_state or saved_state != state:
         logger.error("🔥 카카오 로그인 State CSRF 검증 실패: 인증을 중단합니다.")
         return RedirectResponse(url="/login?error=state_mismatch")
-         
+
     # 토큰 교환 요청
     token_url = "https://kauth.kakao.com/oauth/token"
     headers = {"Content-Type": "application/x-www-form-urlencoded;charset=utf-8"}
-    
+
     redirect_uri = get_social_redirect_uri(request, "kakao")
-    
+
     token_params = {
         "grant_type": "authorization_code",
         "client_id": KAKAO_CLIENT_ID,
@@ -631,18 +657,18 @@ async def kakao_callback(request: Request, code: str = None, state: str = None, 
         "code": code,
         "client_secret": KAKAO_CLIENT_SECRET if KAKAO_CLIENT_SECRET else ""
     }
-    
+
     try:
         token_res = await run_in_threadpool(requests.post, token_url, data=token_params, headers=headers, timeout=10)
         if token_res.status_code != 200:
             logger.error(f"🔥 카카오 토큰 발급 에러 응답: {token_res.text}")
             return RedirectResponse(url="/login?error=token_failed")
-            
+
         token_data = token_res.json()
         access_token = token_data.get("access_token")
         if not access_token:
             return RedirectResponse(url="/login?error=no_token")
-            
+
         # 사용자 프로필 조회
         profile_url = "https://kapi.kakao.com/v2/user/me"
         headers = {
@@ -650,18 +676,18 @@ async def kakao_callback(request: Request, code: str = None, state: str = None, 
             "Content-Type": "application/x-www-form-urlencoded;charset=utf-8"
         }
         profile_res = await run_in_threadpool(requests.get, profile_url, headers=headers, timeout=10)
-        
+
         if profile_res.status_code != 200:
             logger.error(f"🔥 카카오 프로필 조회 에러 응답: {profile_res.text}")
             return RedirectResponse(url="/login?error=profile_failed")
-            
+
         profile_data = profile_res.json()
         kakao_account = profile_data.get("kakao_account", {})
-        
+
         email = kakao_account.get("email")
         profile = kakao_account.get("profile", {})
         name = kakao_account.get("name", profile.get("nickname", "카카오회원"))
-        
+
         # 카카오 고유의 전화번호 파싱 처리 계승 (+82 10-xxxx-xxxx -> 010xxxxxxxx)
         raw_phone = kakao_account.get("phone_number", "")
         mobile = ""
@@ -675,94 +701,26 @@ async def kakao_callback(request: Request, code: str = None, state: str = None, 
             except Exception as pe:
                 logger.warning(f"⚠️ 카카오 전화번호 파싱 실패: {pe}")
                 mobile = raw_phone.replace('-', '').replace(' ', '')
-        
+
         birthyear = kakao_account.get("birthyear")
         birthday = kakao_account.get("birthday") # MMDD
         if birthday and len(birthday) == 4:
             birthday = f"{birthday[0:2]}-{birthday[2:4]}"
-        
+
         if not email:
             return RedirectResponse(url="/login?error=essential_data_missing")
-            
-        # DB 연결 및 일반 회원 컬렉션('general_users') 조회 (스레드풀 비동기 위임)
-        db = firestore.client()
-        user_ref = db.collection('general_users').document(email)
-        user_doc = await run_in_threadpool(user_ref.get)
-        
-        # 세션에서 마지막 방문 페이지 획득 및 제거
-        next_url = request.session.pop("social_next", None)
-        
-        if user_doc.exists and user_doc.to_dict().get("role") != "out":
-            # [A] 기존 일반 회원 로그인 처리
-            request.session.pop("social_agree", None)  # 불필요한 동의 세션 정리
-            request.session["user_id"] = email
-            request.session["user_role"] = "general"
-            request.session["is_wholesale"] = False
-            
-            target_url = next_url if next_url else "/"
-            response = RedirectResponse(url=target_url)
-            response.set_cookie(key="amuredo_role", value="general", max_age=2592000, path="/")
-            
-            # Firebase RTDB에서 일반 회원 장바구니 데이터를 읽어 쿠키에 주입
-            try:
-                sanitized_email = sanitize_email_for_rtdb(email)
-                ref = rtdb.reference(f"cart/{sanitized_email}")
-                cart_data = await run_in_threadpool(ref.get)
-                if cart_data:
-                    response.set_cookie(
-                        key="general_cart",
-                        value=urllib.parse.quote(json.dumps(cart_data)),
-                        max_age=2592000,
-                        path="/"
-                    )
-            except Exception as ce:
-                logger.error(f"🔥 카카오 로그인 콜백 중 RTDB 장바구니 로드 실패: {ce}")
-                
-            return response
-        else:
-            # [B] 신규 일반 회원가입 절차 진행
-            # 만 14세 미만 검증
-            if birthyear and is_under_14(birthyear, birthday):
-                return RedirectResponse(url="/login?error=under_14")
-                
-            # 소셜 회원가입 시 약관 동의 세션 검증
-            social_agree = request.session.pop("social_agree", False)
-            if not social_agree:
-                return RedirectResponse(url="/login?error=agreement_required")
-                
-            new_user_data = {
-                "name": name,
-                "email": email,
-                "phoneNumber": mobile,
-                "age_year": birthyear if birthyear else "",
-                "birth": birthday if birthday else "",
-                "role": "general",
-                "provider": "kakao",
-                "created_at": firestore.SERVER_TIMESTAMP,
-                "terms_agreed": True,
-                "terms_agreed_at": firestore.SERVER_TIMESTAMP,
-                "terms_version": "v1.0",
-                "privacy_agreed": True,
-                "privacy_agreed_at": firestore.SERVER_TIMESTAMP,
-                "privacy_version": "v1.0"
-            }
-            await run_in_threadpool(user_ref.set, new_user_data)
-            
-            # 신규 가입 즉시 세션 및 쿠키 로그인 처리
-            request.session["user_id"] = email
-            request.session["user_role"] = "general"
-            request.session["is_wholesale"] = False
-            
-            # 이전 주소가 있다면 가입 성공 파라미터를 결합, 없으면 홈으로 보냄
-            if next_url:
-                target_url = next_url + ("&signup=success" if "?" in next_url else "?signup=success")
-            else:
-                target_url = "/?signup=success"
-                
-            response = RedirectResponse(url=target_url)
-            response.set_cookie(key="amuredo_role", value="general", max_age=2592000, path="/")
-            return response
-            
+
+        return await _complete_social_login(
+            request,
+            email=email,
+            name=name,
+            mobile=mobile,
+            birthyear=birthyear,
+            birthday=birthday,
+            provider="kakao",
+            check_age_only_with_birthyear=True,
+        )
+
     except Exception as e:
         logger.error(f"🔥 카카오 로그인 진행 중 심각한 예외 발생: {e}")
         return RedirectResponse(url="/login?error=system_error")
@@ -778,7 +736,7 @@ def get_partners():
     try:
         db = firestore.client()
         docs = db.collection('partner_store').stream()
-        
+
         partners = []
         for doc in docs:
             data = doc.to_dict()
@@ -816,16 +774,16 @@ def get_general_user_info(request: Request):
     user_role = request.session.get("user_role", "guest")
     if not email or user_role != "general":
         return JSONResponse(status_code=403, content={"status": "error", "message": "권한이 없습니다. 일반 고객 로그인이 필요합니다."})
-        
+
     try:
         db_fs = firestore.client()
         user_doc = db_fs.collection("general_users").document(email).get()
-        
+
         if not user_doc.exists:
             return JSONResponse(status_code=404, content={"status": "error", "message": "회원 정보를 찾을 수 없습니다."})
-            
+
         user_data = user_doc.to_dict()
-        
+
         # 🏁 지능형 가입 경로(Provider) 감지 알고리즘
         provider = user_data.get("provider", "")
         if not provider:
@@ -834,7 +792,7 @@ def get_general_user_info(request: Request):
                 provider = "naver"
             else:
                 provider = "kakao"
-                
+
         return {
             "status": "success",
             "user": {
@@ -861,15 +819,15 @@ def withdraw_general_user(request: Request, response: Response):
     user_role = request.session.get("user_role", "guest")
     if not email or user_role != "general":
         return JSONResponse(status_code=403, content={"status": "error", "message": "권한이 없습니다. 일반 고객 로그인이 필요합니다."})
-        
+
     try:
         db_fs = firestore.client()
         user_ref = db_fs.collection("general_users").document(email)
         user_doc = user_ref.get()
-        
+
         if not user_doc.exists:
             return JSONResponse(status_code=404, content={"status": "error", "message": "회원 정보를 찾을 수 없습니다."})
-            
+
         user_data = user_doc.to_dict()
         provider = user_data.get("provider", "")
         if not provider:
@@ -878,28 +836,27 @@ def withdraw_general_user(request: Request, response: Response):
                 provider = "naver"
             else:
                 provider = "kakao"
-                
+
         # SNS 회원에 한해서 회원 탈퇴 활성화
         if provider not in ["naver", "kakao"]:
             return JSONResponse(status_code=400, content={"status": "error", "message": "소셜(SNS) 로그인 가입 회원에 한하여 탈퇴 처리가 가능합니다."})
-            
+
         # 식별 필드인 role을 "out"으로 대체 (탈퇴 식별값)
         user_ref.update({
             "role": "out",
             "withdrawn_at": firestore.SERVER_TIMESTAMP
         })
-        
+
         # 세션 초기화
         request.session.clear()
-        
+
         # 쿠키 삭제
         response.delete_cookie(key="amuredo_role", path="/")
         response.delete_cookie(key="general_cart", path="/")
         response.delete_cookie(key="wholesale_cart", path="/")
-        
+
         return {"status": "success", "message": "회원 탈퇴가 성공적으로 완료되었습니다."}
-        
+
     except Exception as e:
         logger.error(f"🔥 일반 회원 탈퇴 에러: {e}")
         return JSONResponse(status_code=500, content={"status": "error", "message": "요청을 처리하는 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요."})
-

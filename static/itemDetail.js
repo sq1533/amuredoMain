@@ -47,7 +47,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 }
             }
 
-            // 🏁 B2B/B2C 공통 제조 정보 아코디언 (1안 숨김 UI) 렌더링 및 연동
+            // 제조 정보 아코디언 렌더링 및 연동
             const itemSpecAccordion = document.getElementById("itemSpecAccordion");
             const specManufacturer = document.getElementById("specManufacturer");
             const specCountry = document.getElementById("specCountry");
@@ -84,7 +84,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 }
             }
 
-            // 🏁 [요청사항 1 & 2] 네이버 스마트스토어 버튼 제거 및 장바구니 담기 버튼 탑재
+            // 장바구니 담기 버튼
             const cartAddBtn = document.getElementById("cartAddBtn");
             if (cartAddBtn) {
                 // 일반고객 상세페이지에서는 항상 장바구니 담기 버튼을 노출시킵니다
@@ -102,7 +102,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 }
             }
 
-            // 🏁 [수정] 통합 상세 이미지 섹션 동적 렌더링 (sort_urls -> models -> paths -> info)
+            // 통합 상세 이미지 섹션 동적 렌더링 (sort_urls -> models -> paths -> info)
             const detailImagesSection = document.getElementById("detailImagesSection");
             const detailSortImagesContainer = document.getElementById("detailSortImagesContainer");
             const detailProductImagesContainer = document.getElementById("detailProductImagesContainer");
@@ -144,11 +144,11 @@ document.addEventListener("DOMContentLoaded", () => {
                 // 3) B2B/B2C 공통 사이즈 스펙 정보 (info + size 데이터 바인딩)
                 const detailInfoSection = document.getElementById("detailInfoSection");
                 const detailSizeList = document.getElementById("detailSizeList");
-                
+
                 if (detailInfoSection && detailSizeList) {
                     if (isOnSale && data.size && Object.keys(data.size).length > 0) {
                         const size = data.size;
-                        
+
                         // 데이터 정렬 순서 정의
                         const specs = [
                             { label: "1 프레임", value: size.frame },
@@ -157,24 +157,24 @@ document.addEventListener("DOMContentLoaded", () => {
                             { label: "4 브릿지", value: size.bridge },
                             { label: "5 안경 다리", value: size.temple }
                         ];
-                        
+
                         detailSizeList.innerHTML = "";
                         specs.forEach(spec => {
                             const li = document.createElement("li");
-                            
+
                             const labelSpan = document.createElement("span");
                             labelSpan.className = "label";
                             labelSpan.textContent = spec.label;
-                            
+
                             const valueSpan = document.createElement("span");
                             valueSpan.className = "value";
                             valueSpan.textContent = (spec.value !== undefined && spec.value !== null && spec.value !== "") ? `${spec.value}mm` : "-";
-                            
+
                             li.appendChild(labelSpan);
                             li.appendChild(valueSpan);
                             detailSizeList.appendChild(li);
                         });
-                        
+
                         detailInfoSection.style.display = 'flex';
                     } else {
                         detailInfoSection.style.display = 'none';
@@ -229,7 +229,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 const dot = document.createElement('button');
                 dot.className = index === 0 ? 'detail-dot active' : 'detail-dot';
                 dot.setAttribute('aria-label', `Go to slide ${index + 1}`);
-                
+
                 // 닷 클릭 시 해당 이미지칸으로 스무스하게 스크롤 이동
                 dot.addEventListener('click', () => {
                     const scrollLeftAmount = slide.offsetLeft;
@@ -319,7 +319,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 // 동일 코드를 가진 연관 상품이 1개라도 있을 때만 노출
                 if (items && items.length > 0) {
                     relatedSection.style.display = 'block';
-                    
+
                     items.forEach(item => {
                         // 1. 전체 카드 컨테이너
                         const card = document.createElement('a');
@@ -344,7 +344,7 @@ document.addEventListener("DOMContentLoaded", () => {
                         // 4. 조합 후 트랙에 삽입
                         card.appendChild(imgWrapper);
                         card.appendChild(nameEl);
-                        
+
                         relatedTrack.appendChild(card);
                     });
 
@@ -357,12 +357,12 @@ document.addEventListener("DOMContentLoaded", () => {
             });
     }
 
-    // 🏁 추후 일반 장바구니 연동을 위한 백엔드 API 스켈레톤 및 라이브 쿠키 연동 함수
+    // 장바구니 담기 및 서버 동기화 함수
     function addToCart(itemId, itemName) {
         // 🏁 비로그인(Guest) 상태일 때 장바구니 담기 원천 차단
         const roleMatch = document.cookie.match(new RegExp('(^| )amuredo_role=([^;]+)'));
         const role = roleMatch ? decodeURIComponent(roleMatch[2]) : "guest";
-        
+
         if (role === "guest") {
             if (window.showAmuredoConfirm) {
                 window.showAmuredoConfirm({
@@ -391,27 +391,27 @@ document.addEventListener("DOMContentLoaded", () => {
                 cart = [];
             }
         }
-        
+
         // 2. 중복 담기 방지
         const exists = cart.find(item => item.id === itemId);
         if (exists) {
             alert("이미 장바구니에 담겨 있는 안경입니다.");
             return;
         }
-        
+
         // 3. 상품 데이터 칩 추가 (쿠키 용량 과부하 방지를 위해 ID만 보존)
         cart.push({
             id: itemId
         });
-        
+
         // 4. 쿠키 저장
         document.cookie = `general_cart=${encodeURIComponent(JSON.stringify(cart))}; path=/; max-age=2592000`;
-        
+
         // 🏁 퀵 메뉴 장바구니 수량 배지 즉각 갱신
         if (window.updateGlobalCartBadge) {
             window.updateGlobalCartBadge("general");
         }
-        
+
         // 5. Firebase RTDB에 실시간 즉시 동기화 수행
         fetch('/api/user/cart/sync', {
             method: 'POST',
@@ -428,7 +428,7 @@ document.addEventListener("DOMContentLoaded", () => {
         .catch(err => {
             console.error("장바구니 DB 동기화 실패:", err);
         });
-        
+
         // 🏁 브라우저가 배지 갱신 화면을 먼저 그리도록 100ms 지연 후 알림창을 띄움
         setTimeout(() => {
             alert(`'${itemName}' 상품이 장바구니에 담겼습니다.`);

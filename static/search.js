@@ -7,7 +7,7 @@ document.addEventListener("DOMContentLoaded", () => {
     // 1. URL 파라미터에서 초기 검색어(q) 추출하여 있으면 바로 검색 실행
     const urlParams = new URLSearchParams(window.location.search);
     const initialQuery = urlParams.get("q") || "";
-    
+
     if (initialQuery.trim()) {
         searchInput.value = initialQuery;
         performSearch(initialQuery);

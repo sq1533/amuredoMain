@@ -1,6 +1,5 @@
 """도매(B2B) 주문·결제 라우터."""
 import logging
-import random
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 
@@ -13,23 +12,17 @@ from firebase_admin import firestore
 
 from api.payment_common import (
     CANCEL_CHAT_ID,
-    DANAL_API_URL,
     DANAL_CLIENT_KEY,
     DANAL_MERCHANT_ID,
-    DANAL_SECRET_KEY,
     KAKAOPAY_CID,
     KAKAOPAY_SECRET_KEY,
-    REQUEST_CHAT_ID,
-    TELEGRAM_TOKEN,
     TOSSPAY_API_KEY,
     _compute_wholesale_order,
-    _get_item_data_from_any_col,
     _get_items_map_from_any_col,
     _resolve_order_amount,
     confirm_danal_payment,
     get_base_url,
     kakaopay_approve,
-    mask_name,
     sanitize_email,
     send_telegram_message,
     tosspay_execute,
@@ -47,13 +40,13 @@ async def get_payment_config(request: Request):
     """
     if not request.session.get("user_id"):
         raise HTTPException(status_code=403, detail="Unauthorized")
-        
+
     kst = timezone(timedelta(hours=9))
     expire_time = datetime.now(kst) + timedelta(hours=24)
     expire_datetime_str = expire_time.strftime("%Y%m%d%H%M%S")
     expire_date_str = expire_time.strftime("%Y%m%d")
     expire_time_str = expire_time.strftime("%H%M")
-    
+
     return {
         "client_key": DANAL_CLIENT_KEY,
         "merchant_id": DANAL_MERCHANT_ID,
@@ -138,21 +131,21 @@ def get_my_orders(request: Request):
     email = request.session.get("user_id")
     if not email:
         return JSONResponse(status_code=403, content={"status": "error", "message": "권한 없음"})
-    
+
     try:
         safe_email = sanitize_email(email)
         ref = rtdb.reference(f'ws_orders/{safe_email}')
         orders_dict = ref.get() # 해당 유저의 모든 주문 노드 가져오기
-        
+
         if not orders_dict:
             return []
-            
+
         # 🏁 [필터링] '결제대기' 상태인 주문은 리스트에 포함하지 않음
         orders_list = [v for v in orders_dict.values() if v.get('status') != "결제대기"]
-        
+
         # 최신순 정렬 (생성일자 기준 내림차순)
         orders_list.sort(key=lambda x: x.get('createdAt', ''), reverse=True)
-        
+
         return orders_list
     except Exception as e:
         logger.error(f"🔥 내 주문 목록 로드 에러: {e}")
@@ -168,7 +161,7 @@ async def _handle_ws_order_claim(request: Request, background_tasks: BackgroundT
         body = await request.json()
         order_id = body.get("orderId")
         safe_email = sanitize_email(email)
-        
+
         ref = rtdb.reference(f'ws_orders/{safe_email}/{order_id}')
         order_data = await run_in_threadpool(ref.get)
         if not order_data:
@@ -218,7 +211,7 @@ async def process_wholesale_success(
     final_order_id = orderId or orderNo
     if not final_order_id:
         return RedirectResponse(url="/wholesale/cart", status_code=303)
-        
+
     email = request.session.get("user_id")
     if not email:
         return RedirectResponse(url="/login")
@@ -239,7 +232,7 @@ async def process_wholesale_success(
         temp_data = await run_in_threadpool(ref.get)
         if not temp_data:
             return await process_payment_fail(request, code="SESSION_NOT_FOUND", message="가결제 세션 정보를 찾을 수 없습니다.", orderId=final_order_id)
-        
+
         tid = temp_data.get("tid")
         customer_email = temp_data.get("email")
 
@@ -247,9 +240,9 @@ async def process_wholesale_success(
         if not approved:
             err_msg = res_json.get("msg", "카카오페이 승인 실패")
             return await process_payment_fail(request, code="APPROVE_ERROR", message=err_msg, orderId=final_order_id)
-            
+
         await run_in_threadpool(ref.delete)
-        
+
         safe_email = sanitize_email(customer_email)
         ws_order_ref = rtdb.reference(f"ws_orders/{safe_email}/{final_order_id}")
         await run_in_threadpool(ws_order_ref.update, {
@@ -259,7 +252,7 @@ async def process_wholesale_success(
             "method": "KAKAOPAY",
             "pgProvider": "kakaopay"
         })
-        
+
         redirect_response = RedirectResponse(url=f"/wholesale/success?orderId={final_order_id}", status_code=303)
         redirect_response.delete_cookie(key="wholesale_cart", path="/")
         return redirect_response
@@ -268,16 +261,16 @@ async def process_wholesale_success(
     elif code and transactionId:
         if code != "SUCCESS":
             return RedirectResponse(url=f"/wholesale/order?status=fail&message={message}", status_code=303)
-            
+
         safe_email = sanitize_email(email)
         ref = rtdb.reference(f'ws_orders/{safe_email}/{final_order_id}')
         order_data = await run_in_threadpool(ref.get)
         if not order_data:
             return RedirectResponse(url="/wholesale/cart", status_code=303)
-            
+
         if amount is not None and int(amount) != int(order_data.get("amount", 0)):
             return RedirectResponse(url="/wholesale/cart", status_code=303)
-            
+
         confirm_res = await run_in_threadpool(
             confirm_danal_payment,
             method=method or "DANAL",
@@ -289,10 +282,10 @@ async def process_wholesale_success(
         if confirm_res.get("code") != "SUCCESS":
             err_msg = confirm_res.get("message", "결제 승인 실패")
             return RedirectResponse(url=f"/wholesale/order?status=fail&message={err_msg}", status_code=303)
-            
+
         confirm_method = confirm_res.get("method") or method or "DANAL"
         status_text = "결제 완료"
-        
+
         update_payload = {
             "status": status_text,
             "transactionId": transactionId,
@@ -300,9 +293,9 @@ async def process_wholesale_success(
             "pgProvider": "danal",
             "paidAt": datetime.now().isoformat()
         }
-        
+
         await run_in_threadpool(ref.update, update_payload)
-        
+
         redirect_response = RedirectResponse(url=f"/wholesale/success?orderId={final_order_id}", status_code=303)
         redirect_response.delete_cookie(key="wholesale_cart", path="/")
         return redirect_response
@@ -313,7 +306,7 @@ async def process_wholesale_success(
         temp_data = await run_in_threadpool(ref.get)
         if not temp_data:
             return await process_payment_fail(request, code="SESSION_NOT_FOUND", message="가결제 세션 정보를 찾을 수 없습니다.", orderId=final_order_id)
-            
+
         pay_token = temp_data.get("payToken")
         customer_email = temp_data.get("email")
 
@@ -321,9 +314,9 @@ async def process_wholesale_success(
         if not approved:
             err_msg = res_json.get("msg", "토스페이 승인 실패")
             return await process_payment_fail(request, code="EXECUTE_ERROR", message=err_msg, orderId=final_order_id)
-            
+
         await run_in_threadpool(ref.delete)
-        
+
         safe_email = sanitize_email(customer_email)
         ws_order_ref = rtdb.reference(f"ws_orders/{safe_email}/{final_order_id}")
         await run_in_threadpool(ws_order_ref.update, {
@@ -333,7 +326,7 @@ async def process_wholesale_success(
             "method": "TOSSPAY",
             "pgProvider": "tosspay"
         })
-        
+
         redirect_response = RedirectResponse(url=f"/wholesale/success?orderId={final_order_id}", status_code=303)
         redirect_response.delete_cookie(key="wholesale_cart", path="/")
         return redirect_response
@@ -384,7 +377,7 @@ async def kakaopay_ready(request: Request):
         body = await request.json()
         order_id = body.get("orderId")
         order_name = body.get("orderName")
-        
+
         if not order_id or not order_name:
             return JSONResponse(status_code=400, content={"status": "error", "message": "필수 결제 요청 정보가 누락되었습니다."})
 
@@ -430,7 +423,7 @@ async def kakaopay_ready(request: Request):
         if response.status_code == 200:
             tid = res_json.get("tid")
             redirect_url = res_json.get("next_redirect_pc_url") # PC 기준
-            
+
             # 가주문 임시 세션 및 tid 보존 (스레드풀 비동기 위임)
             ref = rtdb.reference(f"payment_temp/{order_id}")
             await run_in_threadpool(ref.set, {
@@ -549,15 +542,15 @@ def get_wholesale_order_detail(request: Request, order_id: str):
     email = request.session.get("user_id")
     if not email:
         raise HTTPException(status_code=403, detail="Unauthorized")
-        
+
     try:
         safe_email = sanitize_email(email)
         ref = rtdb.reference(f'ws_orders/{safe_email}/{order_id}')
         order_data = ref.get()
-        
+
         if not order_data:
             raise HTTPException(status_code=404, detail="Order not found")
-            
+
         return {
             "status": "success",
             "orderId": order_id,

@@ -7,14 +7,8 @@ document.addEventListener("DOMContentLoaded", () => {
     const partnerLoader = document.getElementById("partnerLoader");
     const partnerEmptyState = document.getElementById("partnerEmptyState");
     const resetFilterBtn = document.getElementById("resetFilterBtn");
-    
-
 
     let allPartners = []; // 전체 파트너 매장 데이터 배열
-
-
-
-
 
     // 🏁 파트너 카드 목록 렌더링 함수
     const renderPartners = (partners) => {
@@ -32,16 +26,16 @@ document.addEventListener("DOMContentLoaded", () => {
 
         partners.forEach((partner, index) => {
             const formattedPhone = window.formatPhoneNumber(partner.called);
-            
+
             // 🏁 주소 및 매장명을 결합한 네이버 지도 위치(상세보기) 연동 HTML 구성
             // 만약 DB에 등록된 공식 단축/전용 map_url이 존재하면 이를 우선 노출하고, 없으면 주소+상호명 결합 검색 URL을 폴백(Fallback)으로 연동
             const queryAddress = `${partner.city} ${partner.country} ${partner.details} ${partner.name}`;
             const encodedQuery = encodeURIComponent(queryAddress);
-            
-            const routeUrl = partner.map_url 
-                ? partner.map_url 
+
+            const routeUrl = partner.map_url
+                ? partner.map_url
                 : `https://map.naver.com/p/search/${encodedQuery}?c=15,0,0,0,dh`;
-            
+
             const routeLinkHTML = `
                 <div class="info-item route-item">
                     <span class="info-icon">🧭</span>
@@ -51,8 +45,6 @@ document.addEventListener("DOMContentLoaded", () => {
                     </a>
                 </div>
             `;
-
-
 
             const cardHTML = `
                 <div class="partner-card" style="animation-delay: ${index * 0.05}s;">
@@ -78,14 +70,13 @@ document.addEventListener("DOMContentLoaded", () => {
             partnerGrid.insertAdjacentHTML("beforeend", cardHTML);
         });
 
-
     };
 
     // 🏁 시/도 및 구/군 셀렉트 옵션 바인딩 함수
     const initFilters = () => {
         // 1. 시/도 목록 정렬 후 중복제거 파싱
         const cities = [...new Set(allPartners.map(item => item.city).filter(Boolean))].sort();
-        
+
         citySelect.innerHTML = '<option value="">시/도 전체</option>';
         cities.forEach(city => {
             const option = document.createElement("option");

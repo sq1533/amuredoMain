@@ -6,19 +6,20 @@
     <title>검색 | 아무래도(amuredo)</title>
     <!-- 전역 메인 폰트: 프리텐다드(Pretendard) 연결 -->
     <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
-    <link rel="stylesheet" href="/static/style.css?v=148.0">
+    <link rel="icon" href="/static/img/icon.webp" type="image/webp">
+    <link rel="stylesheet" href="/static/style.css?v=149.0">
     <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
     <style>
         body {
             background-color: #F7F7F7 !important;
         }
-        
+
         .search-main-layout.main-grid-layout {
             grid-template-rows: calc(100vw / 12) auto !important;
             grid-auto-rows: auto !important;
             padding-bottom: 120px;
         }
-        
+
         /* 1행은 빈 여백(1유닛 높이)을 유지하기 위해 높이 지정 및 grid-row 지정 배제 */
         .search-spacer {
             grid-column: 1 / span 12;
@@ -83,7 +84,7 @@
             padding: 4px;
             transition: transform 0.2s;
         }
-        
+
         .search-btn:hover {
             transform: scale(1.1);
         }
@@ -114,7 +115,7 @@
             width: 100%;
         }
 
-        /* 반응형: 1024px 이하 태블릿/와일드 모바일 */
+        /* 반응형: 1024px 이하 태블릿/와이드 모바일 */
         @media screen and (max-width: 1024px) {
             .search-main-layout.main-grid-layout {
                 grid-template-rows: calc(100vw / 6) auto auto !important;
@@ -279,10 +280,10 @@
     </div>
 
     <!-- 글로벌 상품 카드 컴포넌트 스크립트 연결 -->
-    <script src="/static/productCard.js?v=148.0"></script>
+    <script src="/static/productCard.js?v=149.0"></script>
     <!-- 푸터 및 레이아웃을 위한 전역 스크립트 -->
-    <script src="/static/search.js?v=148.0"></script>
-    <script src="/static/globalWholesale.js?v=148.0"></script>
+    <script src="/static/search.js?v=149.0"></script>
+    <script src="/static/globalWholesale.js?v=149.0"></script>
 <footer class="main-footer">
                 <hr class="footer-divider">
                 <div class="footer-info">
@@ -291,8 +292,8 @@
                         <span style="color: #ccc; margin: 0 8px;">|</span>
                         <a href="/contact" class="footer-terms-link" style="color: #000000 !important; font-weight: 700;">문의하기</a>
                         <span style="color: #ccc; margin: 0 8px;">|</span>
-                        <a href="/static/terms.html" class="footer-terms-link">이용약관</a> 
-                        <span style="color: #ccc; margin: 0 8px;">|</span> 
+                        <a href="/static/terms.html" class="footer-terms-link">이용약관</a>
+                        <span style="color: #ccc; margin: 0 8px;">|</span>
                         <a href="/static/privacy.html" class="footer-terms-link">개인정보처리방침</a>
                     </p>
                     <p>상호명 및 호스트 서비스 제공 : 주식회사 키제이</p>

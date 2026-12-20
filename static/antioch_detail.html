@@ -10,7 +10,7 @@
     <!-- End Google Tag Manager -->
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <!-- 아무레도 검색엔진 최적화(SEO) 및 SNS 공유 설정 -->
+    <!-- 아무래도 검색엔진 최적화(SEO) 및 SNS 공유 설정 -->
     <title>Antioch Wholesale - 아무래도 안경</title>
     <meta name="description" content="분위기와 억양을 디자인을 디자인합니다. 아무래도 안경, 본질의 아름다움을 추구합니다">
     <meta property="og:title" content="아무래도 안경 공식 홈페이지">
@@ -18,13 +18,13 @@
     <meta property="og:image" content="/static/img/00_bn.jpg">
     <meta property="og:type" content="website">
 
-    <!-- 아무레도 브랜드 파비콘(Favicon) 설정 -->
+    <!-- 아무래도 브랜드 파비콘(Favicon) 설정 -->
     <link rel="icon" href="/static/img/icon.webp" type="image/webp">
     <link rel="apple-touch-icon" href="/static/img/icon.webp">
     <!-- 전역 메인 폰트: 프리텐다드(Pretendard) 연결 -->
     <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
     <!-- 외부 공통 스타일시트 연결 (캐시 무효화) -->
-    <link rel="stylesheet" href="/static/style.css?v=148.0">
+    <link rel="stylesheet" href="/static/style.css?v=149.0">
     <!-- Google tag (gtag.js) -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=AW-17793333010"></script>
     <script>
@@ -49,10 +49,8 @@
         .detail-images-container img[src=""] {
             display: none !important;
         }
-        
+
     </style>
-    <!-- 🏁 에어비앤비 Lottie 애니메이션 웹 플레이어 라이브러리 추가 -->
-    <script src="https://unpkg.com/@lottiefiles/lottie-player@latest/dist/lottie-player.js"></script>
     <link id="googleIconFontsCDN" rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons">
 </head>
 <body>
@@ -158,11 +156,11 @@
             <div class="detail-info-area" id="detailInfoArea">
                 <h2 class="detail-item-name" id="detailItemName">Loading...</h2>
                 <p class="detail-item-price" id="detailItemPrice">₩ 0</p>
-                
+
                 <!-- 상품 코멘트 (인용 디자인용 컨테이너) -->
                 <div class="detail-item-desc" id="detailItemDesc" style="display: none;"></div>
-                
-                <!-- B2B/B2C 공통 제조 정보 아코디언 (1안 숨김 UI) -->
+
+                <!-- 제조 정보 아코디언 -->
                 <div class="item-spec-accordion" id="itemSpecAccordion" style="display: none;">
                     <button class="item-spec-trigger" id="itemSpecTrigger" aria-expanded="false">
                         <span>제품 정보 고지</span>
@@ -185,7 +183,7 @@
                         </table>
                     </div>
                 </div>
-                
+
                 <!-- 도매 장바구니 컨트롤 영역 -->
                 <div class="cart-control-wrapper" style="margin-top: 30px;">
                     <div style="display: flex; justify-content: flex-end; align-items: center; margin-bottom: 15px;">
@@ -201,7 +199,7 @@
                     </button>
                 </div>
             </div>
-            
+
             <!-- 연관 상품(Same Code) 추천 갤러리 룸 -->
             <section class="related-items-section" id="relatedSection" style="display: none;">
                 <h3 class="related-subtitle">연관 아이템</h3>
@@ -218,13 +216,13 @@
                 <div class="detail-images-container" style="max-width: 800px; margin: 40px auto; padding: 0;">
                     <!-- 파트 1: 공통 이미지 1 -->
                     <img id="detailCommonImg1" src="/static/img/common.webp" alt="안내 정보 1" loading="lazy" style="width: 100%; display: block; margin: 0; padding: 0; border: none; height: auto;">
-                    
+
                     <!-- 파트 2: 상품별 고유 상세 이미지 리스트 (paths 배열 세로 배치 나열) -->
                     <div id="detailProductImagesContainer" style="width: 100%; margin: 0; padding: 0;"></div>
-                    
+
                     <!-- 파트 3: 모델 이미지 리스트 (동적 JS 바인딩) -->
                     <div id="detailModelImagesContainer" style="width: 100%; margin: 0; padding: 0;"></div>
-                    
+
                     <!-- 파트 4: B2B/B2C 공통 사이즈 정보 (2:3 비율 레이아웃) -->
                     <div id="detailInfoSection" class="detail-info-section" style="display: none;">
                         <!-- 왼쪽: sizeGuide.webp 정사각형 이미지 (비율 2) -->
@@ -239,7 +237,7 @@
                             </ul>
                         </div>
                     </div>
-                    
+
                 </div>
             </section>
         </main>
@@ -247,11 +245,8 @@
         <!-- 공통 푸터(Footer): 사업자 정보 -->
         </div>
 
-
-
     <!-- 상세 페이지 로직 파일 (V버전 증가) -->
-    <script src="/static/itemDetail.js?v=148.0"></script>
-    
+    <script src="/static/itemDetail.js?v=149.0"></script>
 
     <!-- 🏁 B2B 전용 장바구니 스크립트 -->
     <script>
@@ -266,10 +261,10 @@
             // 크롬 화살표 제거 CSS (JS로 삽입)
             const style = document.createElement('style');
             style.innerHTML = `
-                input[type=number]::-webkit-inner-spin-button, 
-                input[type=number]::-webkit-outer-spin-button { 
-                    -webkit-appearance: none; 
-                    margin: 0; 
+                input[type=number]::-webkit-inner-spin-button,
+                input[type=number]::-webkit-outer-spin-button {
+                    -webkit-appearance: none;
+                    margin: 0;
                 }
             `;
             document.head.appendChild(style);
@@ -310,11 +305,11 @@
                             const qty = parseInt(qtyInput.value);
                             const itemName = document.getElementById("detailItemName").textContent;
                             const priceText = document.getElementById("detailItemPrice").textContent;
-                            
+
                             // 가격에서 쉼표나 ₩ 기호 등을 제외한 순수 숫자만 추출
                             const priceStr = priceText.replace(/[^0-9]/g, '');
                             const unitPrice = parseInt(priceStr) || 0;
-                            
+
                             // URL 구조에서 아이템 ID 추출 (예: /antioch/item123)
                             const pathParts = window.location.pathname.split('/');
                             const itemId = pathParts[pathParts.length - 1];
@@ -348,7 +343,7 @@
 
                             // 쿠키 갱신 (유효기간 30일)
                             document.cookie = `wholesale_cart=${encodeURIComponent(JSON.stringify(cart))}; path=/; max-age=2592000`;
-                            
+
                             // Firebase RTDB에 실시간 즉시 동기화 수행
                             fetch('/api/user/cart/sync', {
                                 method: 'POST',
@@ -399,9 +394,8 @@
             }
         });
     </script>
-    
 
-<script src="/static/globalWholesale.js?v=148.0"></script>
+<script src="/static/globalWholesale.js?v=149.0"></script>
 <footer class="main-footer">
                 <hr class="footer-divider">
                 <div class="footer-info">
@@ -410,8 +404,8 @@
                         <span style="color: #ccc; margin: 0 8px;">|</span>
                         <a href="/contact" class="footer-terms-link" style="color: #000000 !important; font-weight: 700;">문의하기</a>
                         <span style="color: #ccc; margin: 0 8px;">|</span>
-                        <a href="/static/terms.html" class="footer-terms-link">이용약관</a> 
-                        <span style="color: #ccc; margin: 0 8px;">|</span> 
+                        <a href="/static/terms.html" class="footer-terms-link">이용약관</a>
+                        <span style="color: #ccc; margin: 0 8px;">|</span>
                         <a href="/static/privacy.html" class="footer-terms-link">개인정보처리방침</a>
                     </p>
                     <p>상호명 및 호스트 서비스 제공 : 주식회사 키제이</p>

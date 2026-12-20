@@ -8,7 +8,6 @@ from typing import Optional
 import requests
 from fastapi import Request
 from firebase_admin import db as rtdb
-from firebase_admin import firestore
 
 from api.rtdb_keys import sanitize_order_key
 
@@ -74,12 +73,12 @@ def confirm_danal_payment(method: str, transaction_id: str, merchant_id: str, am
     auth_str = f"{DANAL_SECRET_KEY}:"
     auth_bytes = auth_str.encode('utf-8')
     auth_b64 = base64.b64encode(auth_bytes).decode('utf-8')
-    
+
     headers = {
         "Authorization": f"Basic {auth_b64}",
         "Content-Type": "application/json"
     }
-    
+
     payload = {
         "method": method,
         "transactionId": transaction_id,
@@ -87,9 +86,9 @@ def confirm_danal_payment(method: str, transaction_id: str, merchant_id: str, am
         "amount": amount,
         "orderId": order_id
     }
-    
+
     confirm_url = f"{DANAL_API_URL.rstrip('/')}/payments/confirm"
-    
+
     try:
         response = requests.post(confirm_url, json=payload, headers=headers, timeout=10)
         logger.info(f"Danal Confirm Request Payload: {payload}")
@@ -268,23 +267,6 @@ def send_telegram_message(chat_id, text):
         logger.error(f"🔥 텔레그램 발송 에러: {e}")
 
 # -------------------------------------------------------------
-# 🏁 피팅 서비스 리뷰(후기) 연동 API 탑재
-# -------------------------------------------------------------
-def mask_name(name: str) -> str:
-    if not name:
-        return ""
-    name = name.strip()
-    length = len(name)
-    if length <= 1:
-        return name
-    elif length == 2:
-        return name[0] + "*"
-    elif length == 3:
-        return name[0] + "*" + name[2]
-    else:
-        return name[0] + "*" * (length - 2) + name[-1]
-
-# -------------------------------------------------------------
 # PG 승인 클라이언트 (성공 콜백에서 공통 사용)
 # -------------------------------------------------------------
 def kakaopay_approve(pg_token: str, tid: str, order_id: str):
@@ -323,4 +305,3 @@ def tosspay_execute(pay_token: str, order_id: str):
     except ValueError:
         return False, {}
     return response.status_code == 200 and data.get("code") == 0, data
-

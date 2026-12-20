@@ -13,15 +13,15 @@
     <!-- End Google Tag Manager -->
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <!-- 아무레도 검색엔진 최적화(SEO) 및 SNS 공유 설정 -->
+    <!-- 아무래도 검색엔진 최적화(SEO) 및 SNS 공유 설정 -->
     <title>마이페이지 - 아무래도 안경</title>
     <meta name="description" content="분위기와 억양을 디자인을 디자인합니다. 아무래도 안경, 본질의 아름다움을 추구합니다">
     <link rel="icon" href="/static/img/icon.webp" type="image/webp">
     <link rel="apple-touch-icon" href="/static/img/icon.webp">
-    
+
     <!-- 전역 메인 폰트 Pretendard 연결 -->
     <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
-    <link rel="stylesheet" href="/static/style.css?v=148.0">
+    <link rel="stylesheet" href="/static/style.css?v=149.0">
     <style>
         .mypage-wrapper {
             display: flex;
@@ -43,7 +43,7 @@
             text-align: center;
             box-sizing: border-box;
         }
-        
+
         /* 🏁 소셜 제공자 공식 SVG 로고 영역 */
         .provider-logo-container {
             width: 54px;
@@ -58,7 +58,7 @@
             height: 100%;
             object-fit: contain;
         }
-        
+
         .user-greeting {
             font-size: var(--fs-st);
             font-weight: 800;
@@ -253,17 +253,16 @@
             style="display:none;visibility:hidden"></iframe></noscript>
     <!-- End Google Tag Manager (noscript) -->
 
-
     <div class="mypage-wrapper">
         <div class="mypage-card">
-            
+
             <!-- 🏁 1. 가입 경로 소셜 공식 svg 로고 아이콘 -->
             <div class="provider-logo-container" id="providerLogoContainer">
                 <!-- Javascript가 여기에 naver.svg 또는 kakao.svg 이미지를 동적 인젝션합니다. -->
             </div>
-            
+
             <h1 class="user-greeting" id="userGreeting">로딩 중...<span>님</span></h1>
-            
+
             <!-- 🏁 2. 회원 상세 정보 패널 (이메일, 연락처) -->
             <div class="info-panel-list">
                 <div class="info-panel-row">
@@ -275,16 +274,15 @@
                     <span class="info-value" id="infoPhone">연락처를 조회 중입니다...</span>
                 </div>
             </div>
-            
+
             <!-- 🏁 3. 하단 액션 버튼 그룹 (수직 정렬) -->
             <div class="action-button-group">
                 <button class="btn-mypage-action btn-mypage-logout" id="btnLogout">로그아웃</button>
                 <button class="btn-mypage-action btn-mypage-withdraw" id="btnWithdraw">회원탈퇴</button>
             </div>
-            
+
         </div>
     </div>
-
 
     <script>
         document.addEventListener("DOMContentLoaded", () => {
@@ -316,14 +314,14 @@
                 .then(data => {
                     if (data.status === "success" && data.user) {
                         const user = data.user;
-                        
+
                         // 성함 노출
                         userGreetingEl.innerHTML = `${user.name}<span>님</span>`;
-                        
+
                         // 이메일 및 하이픈 연락처 주입
                         infoEmailEl.textContent = user.email;
                         infoPhoneEl.textContent = formatPhoneNumber(user.phoneNumber);
-                        
+
                         // 소셜 가입 경로 svg 로고 인젝션
                         const provider = user.provider ? user.provider.toLowerCase() : "naver";
                         const img = document.createElement("img");
@@ -402,7 +400,7 @@
             });
         });
     </script>
-    <script src="/static/globalWholesale.js?v=148.0"></script>
+    <script src="/static/globalWholesale.js?v=149.0"></script>
 <footer class="main-footer">
                 <hr class="footer-divider">
                 <div class="footer-info">
@@ -411,8 +409,8 @@
                         <span style="color: #ccc; margin: 0 8px;">|</span>
                         <a href="/contact" class="footer-terms-link" style="color: #000000 !important; font-weight: 700;">문의하기</a>
                         <span style="color: #ccc; margin: 0 8px;">|</span>
-                        <a href="/static/terms.html" class="footer-terms-link">이용약관</a> 
-                        <span style="color: #ccc; margin: 0 8px;">|</span> 
+                        <a href="/static/terms.html" class="footer-terms-link">이용약관</a>
+                        <span style="color: #ccc; margin: 0 8px;">|</span>
                         <a href="/static/privacy.html" class="footer-terms-link">개인정보처리방침</a>
                     </p>
                     <p>상호명 및 호스트 서비스 제공 : 주식회사 키제이</p>
