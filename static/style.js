@@ -29,14 +29,20 @@ document.addEventListener("DOMContentLoaded", () => {
 
             const fragment = document.createDocumentFragment();
             items.forEach(item => {
-                const card = document.createElement("a");
+                const label = item.name || item.desc || "STYLE";
+                const hasItemLink = Boolean(item.id);
+
+                // 상품 ID가 연결된 항목만 상품 상세로 이동하고, 없으면 이미지만 노출합니다.
+                const card = document.createElement(hasItemLink ? "a" : "div");
                 card.className = "style-grid-item";
-                card.href = `/item/${encodeURIComponent(item.id)}`;
-                card.setAttribute("aria-label", `${item.name} 상품 상세 보기`);
+                if (hasItemLink) {
+                    card.href = `/item/${encodeURIComponent(item.id)}`;
+                    card.setAttribute("aria-label", `${label} 상품 상세 보기`);
+                }
 
                 const img = document.createElement("img");
                 img.src = item.image_url;
-                img.alt = item.name;
+                img.alt = item.desc || label;
                 img.loading = "lazy";
                 card.appendChild(img);
 
@@ -44,7 +50,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 overlay.className = "style-grid-overlay";
                 const nameSpan = document.createElement("span");
                 nameSpan.className = "style-grid-name";
-                nameSpan.textContent = item.name;
+                nameSpan.textContent = label;
                 overlay.appendChild(nameSpan);
                 card.appendChild(overlay);
 

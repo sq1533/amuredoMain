@@ -476,53 +476,71 @@ def get_items_by_category(request: Request, category: str):
         return {"items": [], "error": "데이터를 불러오지 못했습니다."}
 
 # -------------------------------------------------------------
-# STYLE(룩북) 페이지용 모델 착용 이미지 API
+# STYLE(룩북) 페이지 API — Firestore support/wood 문서의 paths(map)
+#   paths 항목 형식: date(YYMMDD) / model(모델명) / url(이미지 URL) / desc(이미지 설명) / item(상품 ID)
 # -------------------------------------------------------------
-STYLE_ITEM_FIELDS = ["name", "model", "sort", "event", "created_at"]
+STYLE_SUPPORT_COLLECTION = "support"
+STYLE_SUPPORT_DOCUMENT = "wood"
 
 
-def _normalize_model_urls(raw_model) -> list:
-    """상품 문서의 model 필드(list 또는 str)를 이미지 URL 리스트로 정규화합니다."""
-    if isinstance(raw_model, list):
-        return [str(u).strip() for u in raw_model if u and str(u).strip()]
-    if isinstance(raw_model, str) and raw_model.strip():
-        return [raw_model.strip()]
-    return []
+def _normalize_style_paths(raw_paths) -> list:
+    """
+    support/wood 문서의 paths 필드(map 또는 list)를 (key, entry) 리스트로 정규화합니다.
+    - map : { "<key>": {date, model, url, desc, item}, ... }
+    - list: [{date, model, url, desc, item}, ...]
+    """
+    entries = []
+    if isinstance(raw_paths, dict):
+        for key, value in raw_paths.items():
+            if isinstance(value, dict):
+                entries.append((str(key), value))
+            elif isinstance(value, list):
+                for index, sub in enumerate(value):
+                    if isinstance(sub, dict):
+                        entries.append((f"{key}_{index}", sub))
+    elif isinstance(raw_paths, list):
+        for index, value in enumerate(raw_paths):
+            if isinstance(value, dict):
+                entries.append((str(index), value))
+    return entries
 
 
 @app.get("/api/style")
 def get_style_items():
     """
-    STYLE(룩북) 페이지용 모델 착용 이미지 목록.
-    item / item_ato 컬렉션에서 판매중(event == 'open') 상품의 model 이미지만 수집합니다.
+    STYLE(룩북) 페이지용 데이터 조회.
+    Firestore support/{wood} 문서의 paths(map)에서 date/model/url/desc/item을 읽어
+    최신 날짜(YYMMDD) 내림차순으로 반환합니다.
     """
     if db is None:
         return {"items": [], "error": "Firebase DB가 연결되지 않았습니다."}
 
     try:
+        doc = db.collection(STYLE_SUPPORT_COLLECTION).document(STYLE_SUPPORT_DOCUMENT).get()
+        if not doc.exists:
+            logger.info("🖼️ STYLE support/wood 문서가 아직 없습니다.")
+            return {"items": []}
+
+        data = doc.to_dict() or {}
         real_items = []
-        for collection_name in SEARCH_COLLECTIONS:
-            query = db.collection(collection_name)
-            try:
-                query = query.select(STYLE_ITEM_FIELDS)
-            except Exception:
-                # select 미지원 환경에서는 전체 필드로 폴백
-                query = db.collection(collection_name)
+        for key, entry in _normalize_style_paths(data.get("paths")):
+            image_url = str(entry.get("url") or "").strip()
+            if not image_url:
+                continue
+            item_id = str(entry.get("item") or "").strip()
+            model_name = str(entry.get("model") or "").strip()
+            real_items.append({
+                "key": key,
+                "id": item_id,
+                "item": item_id,
+                "name": model_name,
+                "model": model_name,
+                "image_url": image_url,
+                "desc": str(entry.get("desc") or "").strip(),
+                "date": str(entry.get("date") or "").strip(),
+            })
 
-            for doc in query.stream():
-                data = doc.to_dict() or {}
-                if not _is_item_on_sale(data):
-                    continue
-                for image_url in _normalize_model_urls(data.get("model")):
-                    real_items.append({
-                        "id": doc.id,
-                        "name": data.get("name", "이름 없음"),
-                        "image_url": image_url,
-                        "sort": str(data.get("sort", "")),
-                        "created_at": str(data.get("created_at", "")).strip(),
-                    })
-
-        real_items.sort(key=lambda it: (it["created_at"], it["id"]), reverse=True)
+        real_items.sort(key=lambda it: (it["date"], it["key"]), reverse=True)
         logger.info(f"🖼️ STYLE 룩북 이미지 {len(real_items)}개 전달.")
         return {"items": real_items}
 
