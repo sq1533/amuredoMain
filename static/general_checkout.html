@@ -120,7 +120,8 @@
             flex-shrink: 0;
         }
         .item-info {
-            flex-grow: 1;
+            flex: 1 1 auto;
+            min-width: 0; /* flex 자식(상품명)이 줄어들 수 있도록 허용해 가격이 밀려나지 않게 함 */
             display: flex;
             flex-direction: column;
             gap: 4px;
@@ -129,6 +130,18 @@
             font-size: var(--fs-m);
             font-weight: 800;
             color: #333;
+            /* 전역 .item-name(nowrap+말줄임) 규칙을 덮어써 모바일에서 상품명이 줄바꿈되도록 함 */
+            white-space: normal;
+            overflow: visible;
+            text-overflow: clip;
+            cursor: default;
+            margin-bottom: 0;
+            line-height: 1.35;
+            word-break: keep-all;
+            overflow-wrap: anywhere;
+        }
+        .item-name:hover {
+            color: #333;
         }
         .item-price {
             font-size: var(--fs-m);
@@ -136,6 +149,7 @@
             color: #4A2E1B;
             text-align: right;
             flex-shrink: 0;
+            white-space: nowrap;
         }
         .item-row.already-paid {
             opacity: 0.5;
@@ -237,6 +251,9 @@
             .checkout-wrapper {
                 margin: 95px auto 40px auto;
             }
+            .checkout-card {
+                padding: 18px 16px;
+            }
             .checkout-title {
                 font-size: var(--fs-st) !important;
                 margin-bottom: 6px;
@@ -260,6 +277,8 @@
             }
             .item-name {
                 font-size: 0.88rem;
+                word-break: keep-all;
+                overflow-wrap: anywhere;
             }
             .item-price {
                 font-size: 0.95rem;
