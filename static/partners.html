@@ -33,7 +33,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700;800&display=swap" rel="stylesheet">
     
     <!-- 외부 스타일시트 연결 -->
-    <link rel="stylesheet" href="/static/style.css?v=141.0">
+    <link rel="stylesheet" href="/static/style.css?v=142.0">
     
     <!-- Google tag (gtag.js) -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=AW-17793333010"></script>
@@ -64,6 +64,8 @@
                         <span>안티오크</span>
                         <span class="nav-chevron" aria-hidden="true">▾</span>
                     </button>
+                    <button type="button" class="nav-switch-btn pc-top-link" onclick="location.href='/style'">STYLE</button>
+                    <button type="button" class="nav-switch-btn pc-top-link" onclick="location.href='/about'">STORY</button>
                 </nav>
                 <nav class="pc-nav-right" id="globalPcNavRight"></nav>
                 <div class="pc-subnav-bar" id="pcSubnavBar" aria-hidden="true">
@@ -109,6 +111,8 @@
                                 <li><button type="button" class="nav-switch-btn mobile-subnav-btn" onclick="location.href='/dublin'">더블린</button></li>
                             </ul>
                         </li>
+                        <li><button type="button" class="nav-switch-btn mobile-top-link" onclick="location.href='/style'">STYLE</button></li>
+                        <li><button type="button" class="nav-switch-btn mobile-top-link" onclick="location.href='/about'">STORY</button></li>
                         <li style="margin-top: 25px; border-top: 1px solid #4A2E1B; padding-top: 15px;">
                             <button class="nav-switch-btn" id="sidebarSearchBtn" style="display: inline-flex; align-items: center; gap: 10px; color: #555; font-weight: 600;">
                                 <span class="material-icons" style="font-size: 1.45rem;">search</span>
@@ -186,27 +190,9 @@
         </div>
 
     <!-- 파트너 안경점 로직 스크립트 -->
-    <script src="/static/partners.js?v=141.0"></script>
+    <script src="/static/partners.js?v=142.0"></script>
 
-    <!-- 공통 메뉴 동작용 스크립트 -->
-    <script>
-        document.addEventListener("DOMContentLoaded", () => {
-            const menuToggleBtn = document.getElementById("menuToggleBtn");
-            const closeMenuBtn = document.getElementById("closeMenuBtn");
-            const pageNav = document.getElementById("pageNav");
-            const navOverlay = document.getElementById("navOverlay");
-
-            function toggleMenu() {
-                pageNav.classList.toggle("open");
-                navOverlay.classList.toggle("active");
-            }
-
-            if (menuToggleBtn) menuToggleBtn.addEventListener("click", toggleMenu);
-            if (closeMenuBtn) closeMenuBtn.addEventListener("click", toggleMenu);
-            if (navOverlay) navOverlay.addEventListener("click", toggleMenu);
-        });
-    </script>
-    <script src="/static/globalWholesale.js?v=141.0"></script>
+    <script src="/static/globalWholesale.js?v=142.0"></script>
 <footer class="main-footer">
                 <hr class="footer-divider">
                 <div class="footer-info">

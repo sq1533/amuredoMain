@@ -177,6 +177,8 @@ document.addEventListener("DOMContentLoaded", () => {
                         <span>안티오크</span>
                         <span class="nav-chevron" aria-hidden="true">▾</span>
                     </button>
+                    <button type="button" class="nav-switch-btn pc-top-link" onclick="location.href='/style'">STYLE</button>
+                    <button type="button" class="nav-switch-btn pc-top-link" onclick="location.href='/about'">STORY</button>
                 </nav>
                 <nav class="pc-nav-right" id="globalPcNavRight"></nav>
                 <div class="pc-subnav-bar" id="pcSubnavBar" aria-hidden="true">
@@ -222,6 +224,8 @@ document.addEventListener("DOMContentLoaded", () => {
                                 <li><button type="button" class="nav-switch-btn mobile-subnav-btn" onclick="location.href='/dublin'">더블린</button></li>
                             </ul>
                         </li>
+                        <li><button type="button" class="nav-switch-btn mobile-top-link" onclick="location.href='/style'">STYLE</button></li>
+                        <li><button type="button" class="nav-switch-btn mobile-top-link" onclick="location.href='/about'">STORY</button></li>
                         <li style="margin-top: 25px; border-top: 1px solid #4A2E1B; padding-top: 15px;">
                             <button class="nav-switch-btn" id="sidebarSearchBtn" style="display: inline-flex; align-items: center; gap: 10px; color: #555; font-weight: 600;">
                                 <span class="material-icons" style="font-size: 1.45rem;">search</span>
@@ -379,6 +383,16 @@ document.addEventListener("DOMContentLoaded", () => {
                     const isOpen = group.classList.toggle("open");
                     trigger.setAttribute("aria-expanded", isOpen ? "true" : "false");
                 };
+            }
+        });
+
+        // STYLE / STORY 바로가기 링크의 현재 페이지 활성화 표시
+        const normalizedPath = currentPath.replace(/\/+$/, "") || "/";
+        document.querySelectorAll(".pc-top-link, .mobile-top-link").forEach(link => {
+            const hrefMatch = (link.getAttribute("onclick") || "").match(/location\.href\s*=\s*['"]([^'"]+)['"]/);
+            if (hrefMatch && hrefMatch[1].toLowerCase() === normalizedPath) {
+                link.classList.add("active");
+                link.setAttribute("aria-current", "page");
             }
         });
     };

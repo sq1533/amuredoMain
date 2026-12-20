@@ -4987,3 +4987,142 @@ body.main-body {
     right: 22px;
     color: var(--color-text-primary, var(--color-text-primary)) !important;
 }
+
+/* ==========================================================================
+   🖼️ STYLE (룩북) 페이지: 3열 인스타그램형 이미지 그리드
+   ========================================================================== */
+.style-main {
+    padding-top: 100px;
+    padding-bottom: 80px;
+}
+
+.style-container {
+    width: 100%;
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 0 clamp(10px, 3vw, 26px);
+    box-sizing: border-box;
+}
+
+.style-header-section {
+    text-align: center;
+    margin-bottom: 26px;
+}
+
+.style-page-title {
+    font-family: var(--font-serif) !important;
+    font-size: clamp(1.9rem, 3.6vw, 2.6rem) !important;
+    font-weight: 800 !important;
+    color: var(--color-walnut) !important;
+    letter-spacing: 6px !important;
+    margin: 0 0 10px 0 !important;
+}
+
+.style-page-subtitle {
+    margin: 0;
+    color: var(--color-text-sub);
+    font-size: clamp(0.82rem, 1.4vw, 0.95rem);
+}
+
+.style-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(2px, 0.6vw, 6px);
+}
+
+.style-grid-item {
+    position: relative;
+    display: block;
+    aspect-ratio: 1 / 1;
+    overflow: hidden;
+    background: var(--color-bg-primary);
+    text-decoration: none;
+}
+
+.style-grid-item img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.style-grid-item:hover img,
+.style-grid-item:focus-visible img {
+    transform: scale(1.05);
+}
+
+.style-grid-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: flex-end;
+    padding: 12px 14px;
+    background: linear-gradient(to top, rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0) 55%);
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    pointer-events: none;
+}
+
+.style-grid-item:hover .style-grid-overlay,
+.style-grid-item:focus-visible .style-grid-overlay {
+    opacity: 1;
+}
+
+.style-grid-name {
+    color: #ffffff;
+    font-size: 0.82rem;
+    font-weight: 600;
+    line-height: 1.35;
+    letter-spacing: 0.2px;
+    text-align: left;
+}
+
+/* ==========================================================================
+   🧭 상단 헤더 STYLE / STORY 바로가기 링크
+   ========================================================================== */
+.pc-top-link {
+    display: inline-flex !important;
+    align-items: center !important;
+    position: relative !important;
+    padding: 6px 4px !important;
+    letter-spacing: 1px !important;
+}
+
+/* STYLE / STORY 링크 추가로 4개 항목이 되는 좁은 PC 폭에서는 간격을 줄여 로고 겹침 방지 */
+@media screen and (min-width: 1025px) and (max-width: 1240px) {
+    .pc-nav-center {
+        gap: 1.4rem !important;
+    }
+}
+
+.pc-top-link::after {
+    content: "";
+    position: absolute;
+    bottom: -2px;
+    left: 0;
+    width: 100%;
+    height: 2px;
+    background-color: var(--color-walnut);
+    transform: scaleX(0);
+    transition: transform 0.25s ease;
+}
+
+.pc-top-link:hover,
+.pc-top-link.active {
+    color: var(--color-walnut) !important;
+}
+
+.pc-top-link:hover::after,
+.pc-top-link.active::after {
+    transform: scaleX(1);
+}
+
+.nav-links li .mobile-top-link {
+    font-weight: 700 !important;
+    letter-spacing: 1px !important;
+}
+
+.nav-links li .mobile-top-link.active {
+    color: var(--color-walnut) !important;
+}

@@ -273,6 +273,10 @@ def serve_item_detail_page(request: Request, item_id: str):
 def serve_about_page():
     return _serve_static_html("about.html", "<h1>About 템플릿(about.html)을 찾을 수 없습니다.</h1>")
 
+@app.get("/style", response_class=HTMLResponse)
+def serve_style_page():
+    return _serve_static_html("style.html", "<h1>STYLE 템플릿(style.html)을 찾을 수 없습니다.</h1>")
+
 @app.get("/wholesale/event", response_class=HTMLResponse)
 @app.get("/event.html", response_class=HTMLResponse)
 @app.get("/event", response_class=HTMLResponse)
@@ -469,6 +473,61 @@ def get_items_by_category(request: Request, category: str):
         
     except Exception as e:
         logger.error(f"🔥 카테고리 데이터 파싱 중 에러 발생: {e}")
+        return {"items": [], "error": "데이터를 불러오지 못했습니다."}
+
+# -------------------------------------------------------------
+# STYLE(룩북) 페이지용 모델 착용 이미지 API
+# -------------------------------------------------------------
+STYLE_ITEM_FIELDS = ["name", "model", "sort", "event", "created_at"]
+
+
+def _normalize_model_urls(raw_model) -> list:
+    """상품 문서의 model 필드(list 또는 str)를 이미지 URL 리스트로 정규화합니다."""
+    if isinstance(raw_model, list):
+        return [str(u).strip() for u in raw_model if u and str(u).strip()]
+    if isinstance(raw_model, str) and raw_model.strip():
+        return [raw_model.strip()]
+    return []
+
+
+@app.get("/api/style")
+def get_style_items():
+    """
+    STYLE(룩북) 페이지용 모델 착용 이미지 목록.
+    item / item_ato 컬렉션에서 판매중(event == 'open') 상품의 model 이미지만 수집합니다.
+    """
+    if db is None:
+        return {"items": [], "error": "Firebase DB가 연결되지 않았습니다."}
+
+    try:
+        real_items = []
+        for collection_name in SEARCH_COLLECTIONS:
+            query = db.collection(collection_name)
+            try:
+                query = query.select(STYLE_ITEM_FIELDS)
+            except Exception:
+                # select 미지원 환경에서는 전체 필드로 폴백
+                query = db.collection(collection_name)
+
+            for doc in query.stream():
+                data = doc.to_dict() or {}
+                if not _is_item_on_sale(data):
+                    continue
+                for image_url in _normalize_model_urls(data.get("model")):
+                    real_items.append({
+                        "id": doc.id,
+                        "name": data.get("name", "이름 없음"),
+                        "image_url": image_url,
+                        "sort": str(data.get("sort", "")),
+                        "created_at": str(data.get("created_at", "")).strip(),
+                    })
+
+        real_items.sort(key=lambda it: (it["created_at"], it["id"]), reverse=True)
+        logger.info(f"🖼️ STYLE 룩북 이미지 {len(real_items)}개 전달.")
+        return {"items": real_items}
+
+    except Exception as e:
+        logger.error(f"🔥 STYLE 룩북 조회 에러: {e}")
         return {"items": [], "error": "데이터를 불러오지 못했습니다."}
 
 # -------------------------------------------------------------
