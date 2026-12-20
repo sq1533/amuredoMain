@@ -1,6 +1,10 @@
 """일반 고객 온라인 주문 라우터.
 
-기존 '예약 상품 결제' 로직에서 온라인(바로구매) 주문 경로만 이관한 모듈입니다.
+주문 레코드(`booking_orders/{orderId}`)는 도매 주문(`ws_orders`)과 동일한 형태를 사용합니다.
+- cart: [{id, name, unit_price, quantity, total_price}] (주문 시점 스냅샷)
+- shipping: {postcode, address, detailAddress}
+- customer / amount / status / createdAt / paidAt / method / pgProvider / courier / trackingNumber
+
 RTDB 노드명(`booking_orders`, `booking_payments`)은 관리자 도구 호환을 위해 유지합니다.
 """
 import logging
@@ -33,18 +37,50 @@ router = APIRouter()
 PENDING_STATUS = "결제대기"
 PAID_STATUS = "결제 완료"
 
+# 취소/교환 요청이 가능한 주문 상태 (관리자 상태 전이값과 일치)
+GENERAL_CLAIMABLE_STATUSES = (PAID_STATUS, "배송준비", "배송중", "배송완료")
 
-def _order_items_with_names(items_map: dict, item_ids: list) -> list:
-    items = []
+
+def _legacy_items_to_cart(items_map: dict, item_ids: list) -> list:
+    """레거시(items: 상품 ID 배열) 주문을 cart 스냅샷 형태로 변환합니다."""
+    cart = []
     for item_id in item_ids:
         idata = items_map.get(item_id) or {}
-        items.append({
+        try:
+            unit_price = int(idata.get("price", 0))
+        except (TypeError, ValueError):
+            unit_price = 0
+        cart.append({
             "id": item_id,
             "name": idata.get("name", f"안경 상품 ({item_id})"),
-            "price": idata.get("price", 0),
+            "unit_price": unit_price,
             "quantity": 1,
+            "total_price": unit_price,
         })
-    return items
+    return cart
+
+
+def _resolve_order_cart(data: dict, items_map: dict) -> list:
+    cart = data.get("cart")
+    if isinstance(cart, list) and cart:
+        return cart
+    return _legacy_items_to_cart(items_map, data.get("items", []) or [])
+
+
+def _resolve_order_shipping(data: dict) -> dict:
+    shipping = data.get("shipping")
+    if isinstance(shipping, dict):
+        return {
+            "postcode": shipping.get("postcode", ""),
+            "address": shipping.get("address", ""),
+            "detailAddress": shipping.get("detailAddress", ""),
+        }
+    # 레거시(order 최상위 필드) 주문 대응
+    return {
+        "postcode": data.get("zipCode", ""),
+        "address": data.get("address", ""),
+        "detailAddress": data.get("detailAddress", ""),
+    }
 
 
 def _load_general_orders(email: str) -> list:
@@ -60,14 +96,16 @@ def _load_general_orders(email: str) -> list:
             continue
         own_orders.append((order_id, data))
 
-    db_fs = firestore.client()
-    item_ids = []
+    # 레거시(items: ID 배열) 주문만 상품명 보강을 위해 Firestore를 조회합니다.
+    legacy_item_ids = []
     for _, data in own_orders:
-        item_ids.extend([i for i in data.get("items", []) if isinstance(i, str)])
-    items_map = _get_items_map_from_any_col(db_fs, item_ids) if item_ids else {}
+        if not (isinstance(data.get("cart"), list) and data.get("cart")):
+            legacy_item_ids.extend([i for i in data.get("items", []) if isinstance(i, str)])
+    items_map = _get_items_map_from_any_col(firestore.client(), legacy_item_ids) if legacy_item_ids else {}
 
     result = []
     for order_id, data in own_orders:
+        customer = data.get("customer") or {}
         result.append({
             "orderId": order_id,
             "status": data.get("status", ""),
@@ -75,8 +113,14 @@ def _load_general_orders(email: str) -> list:
             "createdAt": data.get("createdAt", ""),
             "paidAt": data.get("paidAt", ""),
             "method": data.get("method", ""),
-            "address": data.get("address", ""),
-            "items": _order_items_with_names(items_map, data.get("items", [])),
+            "courier": data.get("courier", ""),
+            "trackingNumber": data.get("trackingNumber", ""),
+            "customer": {
+                "name": customer.get("name", ""),
+                "phone": customer.get("phone", ""),
+            },
+            "shipping": _resolve_order_shipping(data),
+            "cart": _resolve_order_cart(data, items_map),
         })
     result.sort(key=lambda x: x.get("createdAt", ""), reverse=True)
     return result
@@ -116,37 +160,51 @@ async def create_pending_general_order(request: Request):
             customer_phone = ud.get("phoneNumber", "")
 
         items_map = _get_items_map_from_any_col(db_fs, selected_item_ids)
+        cart_items = []
         total_amount = 0
         for item_id in selected_item_ids:
             idata = items_map.get(item_id)
             if not idata:
                 return ("INVALID_ITEM", None, 0)
             try:
-                total_amount += int(idata.get("price", 0))
+                unit_price = int(idata.get("price", 0))
             except (TypeError, ValueError):
                 return ("INVALID_ITEM", None, 0)
+            if unit_price <= 0:
+                return ("INVALID_AMOUNT", None, 0)
+            cart_items.append({
+                "id": item_id,
+                "name": idata.get("name", item_id),
+                "unit_price": unit_price,
+                "quantity": 1,
+                "total_price": unit_price,
+            })
+            total_amount += unit_price
 
         if total_amount <= 0:
             return ("INVALID_AMOUNT", None, 0)
 
         now = datetime.now()
         order_id = f"GORD{now.strftime('%y%m%d%H%M%S')}{random.randint(100, 999)}"
-        # 관리자 도구가 참조하는 레거시 필드/키 형식 유지
+        # 결제 원장(booking_payments) 경로 호환을 위한 레거시 키
         booking_id = f"DIRECT-{now.strftime('%Y%m%d%H%M%S')}"
 
         rtdb.reference(f"booking_orders/{order_id}").set({
             "orderId": order_id,
             "bookingId": booking_id,
+            "orderName": f"아무래도 안경 온라인 주문 ({len(cart_items)}건)",
             "amount": total_amount,
-            "items": selected_item_ids,
+            "cart": cart_items,
             "customer": {
                 "name": customer_name,
                 "phone": phone or customer_phone,
                 "email": email,
             },
-            "address": address,
-            "detailAddress": detail_address,
-            "zipCode": postcode,
+            "shipping": {
+                "postcode": postcode,
+                "address": address,
+                "detailAddress": detail_address,
+            },
             "status": PENDING_STATUS,
             "createdAt": now.isoformat(),
         })
@@ -196,16 +254,21 @@ def get_general_order_detail(request: Request, order_id: str):
         if owner_email != email:
             return JSONResponse(status_code=403, content={"status": "error", "message": "조회 권한이 없습니다."})
 
-        db_fs = firestore.client()
-        items_map = _get_items_map_from_any_col(db_fs, order_data.get("items", []))
+        items_map = {}
+        if not (isinstance(order_data.get("cart"), list) and order_data.get("cart")):
+            legacy_ids = [i for i in order_data.get("items", []) if isinstance(i, str)]
+            if legacy_ids:
+                items_map = _get_items_map_from_any_col(firestore.client(), legacy_ids)
         return {
             "status": "success",
             "orderId": order_id,
             "customerName": (order_data.get("customer") or {}).get("name", "고객"),
             "amount": order_data.get("amount", 0),
-            "items": _order_items_with_names(items_map, order_data.get("items", [])),
-            "address": order_data.get("address", ""),
+            "cart": _resolve_order_cart(order_data, items_map),
+            "shipping": _resolve_order_shipping(order_data),
             "method": order_data.get("method", ""),
+            "courier": order_data.get("courier", ""),
+            "trackingNumber": order_data.get("trackingNumber", ""),
             "statusText": order_data.get("status", ""),
         }
     except HTTPException:
@@ -320,7 +383,9 @@ async def process_general_order_success(
             "orderId": final_order_id,
             "transactionId": resolved_transaction_id,
             "amount": int(resolved_amount),
-            "paidItems": existing_order.get("items", []),
+            "paidItems": existing_order.get("items", []) or [
+                item.get("id") for item in existing_order.get("cart", []) if isinstance(item, dict)
+            ],
             "status": PAID_STATUS,
             "method": selected_method,
             "pgProvider": pg_provider,
@@ -337,15 +402,28 @@ async def process_general_order_success(
     await run_in_threadpool(_finalize)
 
     customer = existing_order.get("customer") or {}
-    first_item_name = "안경 상품"
-    paid_items_ids = existing_order.get("items", [])
-    if paid_items_ids:
-        try:
-            idata = _get_item_data_from_any_col(firestore.client(), paid_items_ids[0])
-            if idata:
-                first_item_name = idata.get("name", "안경 상품")
-        except Exception as exc:
-            logger.warning(f"⚠️ 주문 상품명 조회 실패(기본값 사용): {exc}")
+    shipping = _resolve_order_shipping(existing_order)
+    order_cart = existing_order.get("cart") if isinstance(existing_order.get("cart"), list) else []
+    order_cart = [item for item in order_cart if isinstance(item, dict)]
+    if order_cart:
+        first_item_name = order_cart[0].get("name") or "안경 상품"
+        total_line_count = len(order_cart)
+    else:
+        # 레거시(items: 상품 ID 배열) 주문은 상품명을 조회해 보강합니다.
+        first_item_name = "안경 상품"
+        paid_items_ids = existing_order.get("items", []) or []
+        total_line_count = len(paid_items_ids)
+        if paid_items_ids:
+            try:
+                idata = _get_item_data_from_any_col(firestore.client(), paid_items_ids[0])
+                if idata:
+                    first_item_name = idata.get("name", "안경 상품")
+            except Exception as exc:
+                logger.warning(f"⚠️ 주문 상품명 조회 실패(기본값 사용): {exc}")
+
+    full_address = " ".join(
+        part for part in (shipping.get("address", ""), shipping.get("detailAddress", "")) if part
+    ).strip()
 
     if REQUEST_CHAT_ID:
         tg_message = (
@@ -353,9 +431,9 @@ async def process_general_order_success(
             f"<b>주문번호:</b> {final_order_id}\n"
             f"<b>고객명:</b> {customer.get('name', '알 수 없음')} ({customer.get('email', '')})\n"
             f"<b>연락처:</b> {customer.get('phone', '미입력')}\n"
-            f"<b>배송지 주소:</b> {existing_order.get('address', '미기재')}\n"
+            f"<b>배송지 주소:</b> {full_address or '미기재'}\n"
             f"<b>금액:</b> ₩{int(resolved_amount):,}\n"
-            f"<b>상품:</b> {first_item_name} 포함 총 {len(paid_items_ids)}개\n"
+            f"<b>상품:</b> {first_item_name} 포함 총 {total_line_count}개\n"
             f"<b>일시:</b> {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n"
         )
         background_tasks.add_task(send_telegram_message, REQUEST_CHAT_ID, tg_message)
@@ -424,8 +502,14 @@ async def _handle_general_order_claim(request: Request, background_tasks: Backgr
         if customer.get("email") != email:
             return JSONResponse(status_code=403, content={"status": "error", "message": "요청 권한이 없습니다."})
 
-        if order_data.get("status") != PAID_STATUS:
-            return JSONResponse(status_code=400, content={"status": "error", "message": f"결제 완료 상태의 주문만 {action_label} 요청이 가능합니다."})
+        if order_data.get("status") not in GENERAL_CLAIMABLE_STATUSES:
+            return JSONResponse(
+                status_code=400,
+                content={
+                    "status": "error",
+                    "message": f"결제 완료 또는 배송 단계의 주문만 {action_label} 요청이 가능합니다.",
+                },
+            )
 
         status_text = f"{action_label} 요청 완료"
         booking_id = order_data.get("bookingId") or order_id

@@ -860,6 +860,7 @@ def _notify_contact_inquiry(inquiry_id: str, email: str, message: str, images):
 
 @app.post("/api/contact")
 async def handle_contact_form(
+    request: Request,
     background_tasks: BackgroundTasks,
     email: str = Form(...),
     message: str = Form(...),
@@ -868,9 +869,20 @@ async def handle_contact_form(
 ):
     """
     문의사항을 접수합니다.
+    - 문의는 로그인한 일반 고객만 작성할 수 있습니다(이메일은 세션 계정 정보 사용).
     - 문의 본문은 RTDB(inquiries)에, 첨부 이미지는 Firebase Storage에 저장합니다.
     - 텔레그램 알림은 응답을 보낸 뒤 백그라운드로 발송합니다.
     """
+    # 0. 문의 작성 권한: 로그인한 일반 고객만 허용
+    session_email = request.session.get("user_id")
+    user_role = request.session.get("user_role", "guest")
+    if not session_email or user_role != "general":
+        return JSONResponse(
+            status_code=403,
+            content={"status": "error", "message": "로그인한 고객만 문의할 수 있습니다."},
+        )
+    email = session_email
+
     # 1. 이메일 유효성 검사
     try:
         validate_email(email)

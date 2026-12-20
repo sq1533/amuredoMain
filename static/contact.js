@@ -24,19 +24,39 @@ document.addEventListener("DOMContentLoaded", () => {
     emailInput.addEventListener("input", updateSubmitBtnState);
     messageInput.addEventListener("input", updateSubmitBtnState);
 
-    // 🏁 [신규] 로그인 이메일 자동 삽입
+    // 1-1. 문의는 로그인한 일반 고객만 작성할 수 있습니다. (비로그인/도매 계정은 안내 노출)
+    const contactGate = document.getElementById("contactGate");
+    const contactGateText = document.getElementById("contactGateText");
+    const contactGateBtn = document.getElementById("contactGateBtn");
+    let customerEmail = "";
+
+    function showGate(message, showLoginButton) {
+        contactForm.style.display = "none";
+        contactGate.style.display = "block";
+        contactGateText.textContent = message;
+        contactGateBtn.style.display = showLoginButton ? "inline-block" : "none";
+    }
+
     fetch("/api/user/status")
         .then(res => res.json())
         .then(data => {
-            // 로그인 상태인 경우 이메일 자동 주입 (Auto-fill)
-            if (data.user_email) {
-                emailInput.value = data.user_email;
-                // 이메일이 입력되었으므로 제출 가능 상태 갱신
+            if (data.user_role === "general" && data.user_email) {
+                customerEmail = data.user_email;
+                emailInput.value = customerEmail;
+                contactGate.style.display = "none";
+                contactForm.style.display = "block";
                 updateSubmitBtnState();
+                return;
+            }
+            if (data.user_role === "wholesale") {
+                showGate("문의하기는 일반 고객만 이용할 수 있습니다.", false);
+            } else {
+                showGate("문의하기는 로그인한 고객만 이용할 수 있습니다.", true);
             }
         })
         .catch(err => {
-            console.error("로그인 상태 로드 실패 (비로그인 모드로 동작):", err);
+            console.error("로그인 상태 로드 실패:", err);
+            showGate("로그인 상태를 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.", true);
         });
 
     // 2. 파일명 리스트 렌더링 함수 (단순 파일명 표시 버전)
@@ -180,9 +200,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
             const result = await response.json();
 
-            // 2단계: 텔레그램 문의 전송 완료 후 '전송 완료' 팝업으로 전환
+            // 2단계: 문의 접수 완료 후 '전송 완료' 팝업으로 전환
             if (result.status === "success") {
                 contactForm.reset();
+                emailInput.value = customerEmail; // reset으로 지워진 계정 이메일 복원
                 selectedFiles = []; // 상태 초기화
                 renderPreviews();
                 updateSubmitBtnState();

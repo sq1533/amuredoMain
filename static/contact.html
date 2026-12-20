@@ -29,7 +29,7 @@
     <link rel="stylesheet" as="style" crossorigin
         href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
     <!-- 외부 스타일시트 연결 -->
-    <link rel="stylesheet" href="/static/style.css?v=150.0">
+    <link rel="stylesheet" href="/static/style.css?v=151.0">
     <!-- Google tag (gtag.js) -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=AW-17793333010"></script>
     <script>
@@ -60,6 +60,30 @@
                 grid-column: 1 / span 4 !important;
                 grid-row: 2 !important;
             }
+        }
+        .contact-gate {
+            margin-top: 30px;
+            padding: 40px 24px;
+            border: 1px solid var(--color-border);
+            background: #fff;
+            text-align: center;
+        }
+        .contact-gate-text {
+            font-size: var(--fs-m);
+            color: var(--color-text-primary);
+            margin-bottom: 20px;
+        }
+        .contact-gate-btn {
+            display: inline-block;
+            padding: 12px 28px;
+            background: var(--color-walnut);
+            color: #fff;
+            font-weight: 700;
+            font-size: var(--fs-sm);
+            text-decoration: none;
+        }
+        .contact-gate-btn:hover {
+            background: var(--color-walnut-hover);
         }
     </style>
     <link id="googleIconFontsCDN" rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons">
@@ -150,12 +174,17 @@
     <div class="main-grid-layout" id="contactView" style="display: grid; min-height: 100vh; box-sizing: border-box;">
         <div class="contact-container">
                 <h1 class="contact-title">Connect</h1>
-                <p class="contact-subtitle">아무래도에 대한 문의사항이나 협업 제안을 남겨주세요.</p>
+                <p class="contact-subtitle">아무래도에 대한 문의사항을 남겨주세요. 문의는 로그인한 고객만 작성할 수 있습니다.</p>
 
-                <form id="contactForm" class="contact-form">
+                <div id="contactGate" class="contact-gate" style="display: none;">
+                    <p id="contactGateText" class="contact-gate-text">문의하기는 로그인한 고객만 이용할 수 있습니다.</p>
+                    <a href="/login" id="contactGateBtn" class="contact-gate-btn">로그인 / 회원가입</a>
+                </div>
+
+                <form id="contactForm" class="contact-form" style="display: none;">
                     <div class="form-group">
                         <label for="email">이메일 주소</label>
-                        <input type="email" id="email" name="email" placeholder="example@email.com" required>
+                        <input type="email" id="email" name="email" placeholder="example@email.com" required readonly>
                     </div>
 
                     <div class="form-group">
@@ -192,9 +221,9 @@
     </div>
 
     <!-- Contact 페이지 로직 스크립트 (Firebase 연동 등) -->
-    <script src="/static/contact.js?v=150.0"></script>
+    <script src="/static/contact.js?v=151.0"></script>
 
-<script src="/static/globalWholesale.js?v=150.0"></script>
+<script src="/static/globalWholesale.js?v=151.0"></script>
 <footer class="main-footer">
                 <hr class="footer-divider">
                 <div class="footer-info">

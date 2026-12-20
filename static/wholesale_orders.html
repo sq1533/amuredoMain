@@ -6,7 +6,7 @@
     <title>주문 현황 - 아무래도 안경</title>
     <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
     <link rel="icon" href="/static/img/icon.webp" type="image/webp">
-    <link rel="stylesheet" href="/static/style.css?v=150.0">
+    <link rel="stylesheet" href="/static/style.css?v=151.0">
     <style>
         .orders-container {
             max-width: 1000px;
@@ -313,16 +313,16 @@
                     else if (order.status === "배송준비") statusClass = "status-preparing";
                     else if (order.status === "배송중") statusClass = "status-shipping";
                     else if (order.status === "배송완료") statusClass = "status-complete";
-                    else if (order.status === "주문취소" || order.status === "환불 및 교환") statusClass = "status-cancel";
+                    else if (order.status === "주문취소" || order.status === "환불 및 교환" || order.status === "환불 및 교환 완료" || order.status === "교환 완료") statusClass = "status-cancel";
                     else if (order.status === "취소 요청 완료") statusClass = "status-cancel-req";
                     else if (order.status === "교환 요청 완료") statusClass = "status-exchange-req";
 
                     const orderCard = document.createElement("div");
                     orderCard.className = "order-card";
 
-                    // 활성: 결제 완료, 배송 준비, 배송중, 배송완료
+                    // 활성: 결제 완료, 배송준비, 배송중, 배송완료
                     // 비활성: 완료, 환불 및 교환 완료, 취소 요청 완료, 교환 요청 완료
-                    const actionAllowedStatus = ["결제 완료", "배송 준비", "배송중", "배송완료"];
+                    const actionAllowedStatus = ["결제 완료", "배송준비", "배송중", "배송완료"];
                     const isActionAllowed = actionAllowedStatus.includes(order.status);
 
                     orderCard.innerHTML = `
@@ -379,6 +379,10 @@
                                     <div class="shipping-value">${order.customer.phone}</div>
                                     <div class="shipping-label">주소</div>
                                     <div class="shipping-value">[${order.shipping.postcode}] ${order.shipping.address} ${order.shipping.detailAddress}</div>
+                                ${order.trackingNumber ? `
+                                <div class="shipping-label">운송장</div>
+                                <div class="shipping-value">${order.courier || "CJ대한통운"} ${order.trackingNumber}</div>
+                                ` : ""}
                                 </div>
                             </div>
 
@@ -491,7 +495,7 @@
             });
         }
     </script>
-<script src="/static/globalWholesale.js?v=150.0"></script>
+<script src="/static/globalWholesale.js?v=151.0"></script>
 <footer class="main-footer">
                 <hr class="footer-divider">
                 <div class="footer-info">

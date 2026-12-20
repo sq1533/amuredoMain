@@ -1,8 +1,10 @@
-"""문의 접수(/api/contact): Storage 이미지 업로드 + RTDB 저장 + 백그라운드 텔레그램 알림 검증."""
+"""문의 접수(/api/contact): 로그인 고객 전용 + Storage 이미지 업로드 + RTDB 저장 + 텔레그램 알림 검증."""
+import base64
 import json
 
 import pytest
 from fastapi.testclient import TestClient
+from itsdangerous import TimestampSigner
 
 import main
 
@@ -74,6 +76,23 @@ class FakeResponse:
             raise RuntimeError("telegram api error")
 
 
+def _session_cookie(session_data):
+    """Starlette SessionMiddleware와 동일한 방식으로 서명된 세션 쿠키를 생성합니다."""
+    signer = TimestampSigner(str(main.session_secret))
+    payload = base64.b64encode(json.dumps(session_data).encode("utf-8"))
+    return signer.sign(payload).decode("utf-8")
+
+
+def _login(client, email=None, role=None):
+    if email is None:
+        client.cookies.clear()
+        return
+    client.cookies.set(
+        "session",
+        _session_cookie({"user_id": email, "user_role": role, "is_wholesale": role == "wholesale"}),
+    )
+
+
 @pytest.fixture
 def contact_env(monkeypatch):
     rtdb = FakeRtdb()
@@ -82,7 +101,9 @@ def contact_env(monkeypatch):
     monkeypatch.setattr(main.rtdb, "reference", rtdb.reference)
     monkeypatch.setattr(main, "_get_storage_bucket", lambda: bucket)
     monkeypatch.setattr(main, "_notify_contact_inquiry", lambda *args: notified.append(args))
-    return TestClient(main.app), rtdb, bucket, notified
+    client = TestClient(main.app)
+    _login(client, "guest@naver.com", "general")
+    return client, rtdb, bucket, notified
 
 
 FILES = [
@@ -92,11 +113,36 @@ FILES = [
 MESSAGE = "안녕하세요, 안경 문의드립니다."
 
 
-def _post_contact(client, message=MESSAGE, files=None):
-    data = {"email": "guest@naver.com", "message": message, "consent": "true"}
+def _post_contact(client, message=MESSAGE, files=None, email="guest@naver.com"):
+    data = {"email": email, "message": message, "consent": "true"}
     if files is None:
         files = FILES
     return client.post("/api/contact", data=data, files=files)
+
+
+def test_contact_requires_general_customer_session(contact_env):
+    client, rtdb, bucket, notified = contact_env
+
+    _login(client)  # 비로그인
+    guest_response = _post_contact(client)
+    assert guest_response.status_code == 403
+
+    _login(client, "partner@naver.com", "wholesale")  # 도매 계정
+    wholesale_response = _post_contact(client)
+    assert wholesale_response.status_code == 403
+
+    assert rtdb.inquiries == {}
+    assert bucket.objects == {}
+    assert notified == []
+
+
+def test_contact_uses_session_email(contact_env):
+    client, rtdb, _, _ = contact_env
+    response = _post_contact(client, files=[], email="other@naver.com")
+
+    assert response.json()["status"] == "success"
+    record = next(iter(rtdb.inquiries.values()))
+    assert record["email"] == "guest@naver.com"
 
 
 def test_contact_saves_inquiry_and_images(contact_env):

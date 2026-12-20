@@ -8,7 +8,7 @@
     <title>주문 내역 - 아무래도 안경</title>
     <link rel="icon" href="/static/img/icon.webp" type="image/webp">
     <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
-    <link rel="stylesheet" href="/static/style.css?v=150.0">
+    <link rel="stylesheet" href="/static/style.css?v=151.0">
     <link id="googleIconFontsCDN" rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons">
     <style>
         .orders-wrapper { max-width: 1000px; margin: 120px auto 80px; padding: 0 20px; }
@@ -20,15 +20,29 @@
         .order-date { color: var(--color-text-sub); font-size: var(--fs-s); margin-top: 4px; }
         .order-status { font-size: var(--fs-s); font-weight: 700; padding: 6px 12px; border-radius: 0; background: #f2f4f7; color: #475467; white-space: nowrap; }
         .order-status.paid { background: #ecfdf3; color: #067647; }
+        .order-status.preparing { background: #eff8ff; color: #175cd3; }
+        .order-status.shipping { background: #eef4ff; color: #3538cd; }
+        .order-status.complete { background: #ecfdf3; color: #067647; }
         .order-status.requested { background: #fef3f2; color: #b42318; }
-        .order-items { margin: 18px 0 0; display: flex; flex-direction: column; gap: 10px; }
-        .order-item { display: flex; justify-content: space-between; gap: 12px; font-size: var(--fs-m); color: var(--color-text-primary); }
-        .order-item .price { color: var(--color-text-sub); white-space: nowrap; }
+        .order-status.done { background: #f2f4f7; color: #344054; }
+        .order-cart { margin: 18px 0 0; display: flex; flex-direction: column; gap: 8px; }
+        .order-cart-row { display: flex; justify-content: space-between; gap: 12px; font-size: var(--fs-m); color: var(--color-text-primary); }
+        .order-cart-row .qty { color: var(--color-text-sub); font-size: var(--fs-s); }
+        .order-cart-row .price { color: var(--color-text-sub); white-space: nowrap; }
+        .order-section { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--color-border); }
+        .order-section-title { font-size: var(--fs-s); font-weight: 700; color: var(--color-text-sub); margin-bottom: 8px; }
+        .order-shipping { display: grid; grid-template-columns: 76px 1fr; gap: 5px 10px; margin: 0; font-size: var(--fs-sm); color: var(--color-text-primary); }
+        .order-shipping dt { color: var(--color-text-sub); font-weight: 600; }
+        .order-shipping dd { margin: 0; word-break: keep-all; overflow-wrap: anywhere; }
         .order-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--color-border); flex-wrap: wrap; }
         .order-total { font-weight: 800; font-size: 1.05rem; }
         .order-actions { display: flex; gap: 8px; }
         .order-actions button { padding: 9px 14px; border-radius: 0; border: 1px solid #d0d5dd; background: #fff; font-weight: 700; font-size: var(--fs-s); cursor: pointer; }
         .order-actions button:hover { background: #f9fafb; }
+        .order-actions button[data-action="cancel"] { border-color: #d32f2f; color: #d32f2f; }
+        .order-actions button[data-action="cancel"]:hover { background: #d32f2f; color: #fff; }
+        .order-actions button[data-action="exchange"] { border-color: #084298; color: #084298; }
+        .order-actions button[data-action="exchange"]:hover { background: #084298; color: #fff; }
         .orders-empty, .orders-loading { text-align: center; color: var(--color-text-sub); padding: 80px 0; }
     </style>
 </head>
@@ -139,18 +153,29 @@
                 </div>
             </footer>
 
-    <script src="/static/globalWholesale.js?v=150.0"></script>
+    <script src="/static/globalWholesale.js?v=151.0"></script>
     <script>
         document.addEventListener("DOMContentLoaded", () => {
             const listEl = document.getElementById("ordersList");
             const loadingEl = document.getElementById("ordersLoading");
             const emptyEl = document.getElementById("ordersEmpty");
 
+            // 취소/교환 요청 가능 상태 (서버 GENERAL_CLAIMABLE_STATUSES와 동일)
+            const CLAIMABLE_STATUSES = ["결제 완료", "배송준비", "배송중", "배송완료"];
+
             const statusClass = (status) => {
                 if (status === "결제 완료") return "paid";
+                if (status === "배송준비") return "preparing";
+                if (status === "배송중") return "shipping";
+                if (status === "배송완료") return "complete";
+                if (status === "환불 및 교환 완료" || status === "교환 완료") return "done";
                 if (status && status.includes("요청")) return "requested";
                 return "";
             };
+
+            const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (ch) => ({
+                "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"
+            }[ch]));
 
             const formatWon = (value) => `₩${Number(value || 0).toLocaleString()}`;
             const formatDate = (value) => {
@@ -160,6 +185,28 @@
                 const p = (n) => String(n).padStart(2, "0");
                 return `${d.getFullYear()}.${p(d.getMonth() + 1)}.${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
             };
+
+            function shippingHtml(order) {
+                const customer = order.customer || {};
+                const shipping = order.shipping || {};
+                const address = `[${shipping.postcode || ""}] ${shipping.address || ""} ${shipping.detailAddress || ""}`.trim();
+                const rows = [
+                    ["수령인", customer.name || "-"],
+                    ["연락처", customer.phone || "-"],
+                    ["주소", address || "-"],
+                ];
+                if (order.trackingNumber) {
+                    rows.push(["운송장", `${order.courier || "CJ대한통운"} ${order.trackingNumber}`]);
+                }
+                return `
+                    <div class="order-section">
+                        <div class="order-section-title">배송 정보</div>
+                        <dl class="order-shipping">
+                            ${rows.map(([label, value]) => `<dt>${label}</dt><dd>${escapeHtml(value)}</dd>`).join("")}
+                        </dl>
+                    </div>
+                `;
+            }
 
             function renderOrders(orders) {
                 loadingEl.style.display = "none";
@@ -172,28 +219,33 @@
                     const card = document.createElement("article");
                     card.className = "order-card";
 
-                    const itemsHtml = (order.items || []).map(item => `
-                        <div class="order-item">
-                            <span>${item.name}</span>
-                            <span class="price">${formatWon(item.price)}</span>
-                        </div>
-                    `).join("");
+                    const cartHtml = (order.cart || []).map(item => {
+                        const quantity = Number(item.quantity || 1);
+                        const lineTotal = item.total_price ?? (Number(item.unit_price || 0) * quantity);
+                        return `
+                            <div class="order-cart-row">
+                                <span>${escapeHtml(item.name)} <span class="qty">× ${quantity}</span></span>
+                                <span class="price">${formatWon(lineTotal)}</span>
+                            </div>
+                        `;
+                    }).join("");
 
-                    const canClaim = order.status === "결제 완료";
+                    const canClaim = CLAIMABLE_STATUSES.includes(order.status);
                     card.innerHTML = `
                         <div class="order-head">
                             <div>
-                                <div class="order-no">주문번호 ${order.orderId}</div>
+                                <div class="order-no">주문번호 ${escapeHtml(order.orderId)}</div>
                                 <div class="order-date">${formatDate(order.createdAt)}</div>
                             </div>
-                            <span class="order-status ${statusClass(order.status)}">${order.status || "-"}</span>
+                            <span class="order-status ${statusClass(order.status)}">${escapeHtml(order.status || "-")}</span>
                         </div>
-                        <div class="order-items">${itemsHtml || '<div class="order-item"><span>상품 정보 없음</span></div>'}</div>
+                        <div class="order-cart">${cartHtml || '<div class="order-cart-row"><span>상품 정보 없음</span></div>'}</div>
+                        ${shippingHtml(order)}
                         <div class="order-foot">
                             <div class="order-total">합계 ${formatWon(order.amount)}</div>
                             <div class="order-actions">
-                                ${canClaim ? `<button type="button" data-action="cancel">취소 요청</button>
-                                <button type="button" data-action="exchange">교환 요청</button>` : ""}
+                                ${canClaim ? `<button type="button" data-action="exchange">교환 요청</button>
+                                <button type="button" data-action="cancel">취소 요청</button>` : ""}
                             </div>
                         </div>
                     `;
