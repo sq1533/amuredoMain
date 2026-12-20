@@ -14,15 +14,16 @@ import re
 import secrets
 import urllib.parse
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta, timezone
 from typing import List
 
 import firebase_admin
 import requests
 from email_validator import EmailNotValidError, validate_email
-from fastapi import FastAPI, File, Form, Request, UploadFile
+from fastapi import BackgroundTasks, FastAPI, File, Form, Request, UploadFile
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
-from firebase_admin import credentials, firestore
+from firebase_admin import credentials, db as rtdb, firestore, storage
 from starlette.concurrency import run_in_threadpool
 from starlette.middleware.sessions import SessionMiddleware
 
@@ -681,7 +682,9 @@ def get_related_items(item_id: str):
         return {"items": [], "error": "데이터를 불러오지 못했습니다."}
 
 # -------------------------------------------------------------
-# 6. 문의하기(Contact) 및 텔레그램 연동 API
+# 6. 문의하기(Contact) API
+#   - 문의 본문은 RTDB(inquiries)에, 첨부 이미지는 Firebase Storage에 저장합니다.
+#   - 텔레그램 알림은 응답을 보낸 뒤 백그라운드로 발송합니다.
 # -------------------------------------------------------------
 
 # 텔레그램 보안 설정 로드 (database/telegram.json)
@@ -697,15 +700,176 @@ except Exception as e:
     TELEGRAM_BOT_TOKEN = None
     TELEGRAM_CHAT_ID = None
 
+CONTACT_IMAGE_TYPES = {
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".png": "image/png",
+    ".webp": "image/webp",
+}
+
+_storage_bucket = None
+
+
+def _get_storage_bucket():
+    """Firebase Storage 버킷을 최초 1회만 조회해 재사용합니다."""
+    global _storage_bucket
+    if _storage_bucket is not None:
+        return _storage_bucket
+
+    app = firebase_admin.get_app()
+    candidates = []
+    configured_bucket = app.options.get("storageBucket")
+    if configured_bucket:
+        candidates.append(configured_bucket)
+    candidates.append(f"{app.project_id}.firebasestorage.app")
+    candidates.append(f"{app.project_id}.appspot.com")
+
+    for bucket_name in candidates:
+        bucket = storage.bucket(bucket_name, app=app)
+        if bucket.exists():
+            _storage_bucket = bucket
+            return bucket
+
+    raise RuntimeError("Firebase Storage 버킷을 찾을 수 없습니다.")
+
+
+def _safe_object_name(filename: str) -> str:
+    """Storage 객체 이름으로 쓸 수 있게 파일명을 정리합니다. (확장자는 유지)"""
+    stem, ext = os.path.splitext(os.path.basename(filename or ""))
+    safe_stem = re.sub(r"[^0-9A-Za-z._-]", "_", stem).strip("._") or "image"
+    return f"{safe_stem}{ext.lower()}"
+
+
+def _save_contact_inquiry(email: str, message: str, images):
+    """첨부 이미지를 Storage에 병렬 업로드한 뒤 문의를 RTDB에 저장합니다."""
+    now_kst = datetime.now(timezone(timedelta(hours=9)))
+    inquiry_ref = rtdb.reference("inquiries").push()
+    inquiry_id = inquiry_ref.key
+    object_prefix = f"contact/{now_kst:%Y%m}/{inquiry_id}"
+    bucket = _get_storage_bucket() if images else None
+
+    saved_images = []
+    if images:
+        targets = []
+        for index, (filename, content_type, content) in enumerate(images, start=1):
+            object_path = f"{object_prefix}/{index:02d}_{_safe_object_name(filename)}"
+            targets.append((object_path, filename, content_type, content))
+
+        futures = {}
+        try:
+            with ThreadPoolExecutor(max_workers=len(targets)) as pool:
+                for object_path, _, content_type, content in targets:
+                    futures[pool.submit(bucket.blob(object_path).upload_from_string, content, content_type=content_type)] = object_path
+                for future in futures:
+                    future.result()
+        except Exception:
+            for future, object_path in futures.items():
+                if not future.cancelled() and future.exception() is None:
+                    try:
+                        bucket.blob(object_path).delete()
+                    except Exception as cleanup_error:
+                        logger.error(f"🔥 문의 이미지 업로드 롤백 실패: {cleanup_error}")
+            raise
+
+        saved_images = [
+            {
+                "path": object_path,
+                "name": filename,
+                "contentType": content_type,
+                "size": len(content),
+            }
+            for object_path, filename, content_type, content in targets
+        ]
+
+    inquiry_ref.set({
+        "email": email,
+        "message": message,
+        "images": saved_images,
+        "imageCount": len(saved_images),
+        "status": "new",
+        "source": "contact",
+        "consent": True,
+        "createdAt": now_kst.isoformat(),
+    })
+
+    return inquiry_id, saved_images
+
+
+def _send_contact_notification_to_telegram(inquiry_id: str, email: str, message: str, images) -> bool:
+    """문의 접수 내용과 첨부 이미지를 텔레그램으로 전송합니다. (이미지는 앨범 1회로 묶어 전송)"""
+    if not TELEGRAM_BOT_TOKEN or not TELEGRAM_CHAT_ID:
+        logger.warning("Telegram 설정이 없어 문의 알림을 건너뜁니다.")
+        return False
+
+    api_base = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}"
+    text_content = (
+        f"📩 [amuredo] 신규 문의 접수\n\n"
+        f"- 접수번호: {inquiry_id}\n"
+        f"- 이메일: {email}\n"
+        f"- 문의내용:\n{message}"
+    )
+    if images:
+        text_content += f"\n\n- 첨부 이미지: {len(images)}장"
+
+    sent = True
+    try:
+        response = requests.post(api_base + "/sendMessage", data={"chat_id": TELEGRAM_CHAT_ID, "text": text_content}, timeout=10)
+        response.raise_for_status()
+    except Exception as e:
+        sent = False
+        logger.error(f"🔥 텔레그램 문의 텍스트 발송 실패: {e}")
+
+    if images:
+        try:
+            if len(images) == 1:
+                filename, content_type, content = images[0]
+                response = requests.post(
+                    api_base + "/sendPhoto",
+                    data={"chat_id": TELEGRAM_CHAT_ID},
+                    files={"photo": (filename, content, content_type)},
+                    timeout=10,
+                )
+            else:
+                media = [{"type": "photo", "media": f"attach://photo{index}"} for index in range(len(images))]
+                files = {
+                    f"photo{index}": (filename, content, content_type)
+                    for index, (filename, content_type, content) in enumerate(images)
+                }
+                response = requests.post(
+                    api_base + "/sendMediaGroup",
+                    data={"chat_id": TELEGRAM_CHAT_ID, "media": json.dumps(media)},
+                    files=files,
+                    timeout=10,
+                )
+            response.raise_for_status()
+        except Exception as e:
+            sent = False
+            logger.error(f"🔥 텔레그램 문의 이미지 발송 실패: {e}")
+
+    return sent
+
+
+def _notify_contact_inquiry(inquiry_id: str, email: str, message: str, images):
+    """응답 이후 백그라운드에서 텔레그램 알림을 보내고 결과를 문의 레코드에 기록합니다."""
+    sent = _send_contact_notification_to_telegram(inquiry_id, email, message, images)
+    try:
+        rtdb.reference(f"inquiries/{inquiry_id}").update({"notifyStatus": "sent" if sent else "failed"})
+    except Exception as e:
+        logger.error(f"🔥 문의 알림 상태 기록 실패: {e}")
+
+
 @app.post("/api/contact")
 async def handle_contact_form(
+    background_tasks: BackgroundTasks,
     email: str = Form(...),
     message: str = Form(...),
     consent: bool = Form(...),
     images: List[UploadFile] = File(None)
 ):
     """
-    문의사항을 접수하고 유효성 검사 후 텔레그램 봇으로 전송합니다.
+    문의사항을 접수합니다.
+    - 문의 본문은 RTDB(inquiries)에, 첨부 이미지는 Firebase Storage에 저장합니다.
+    - 텔레그램 알림은 응답을 보낸 뒤 백그라운드로 발송합니다.
     """
     # 1. 이메일 유효성 검사
     try:
@@ -739,15 +903,14 @@ async def handle_contact_form(
         if len(images) > 5:
             return {"status": "error", "message": "이미지는 최대 5개까지만 첨부할 수 있습니다."}
 
-        allowed_extensions = {".jpg", ".jpeg", ".png", ".webp"}
         for img in images:
             # 파일이 비어있는지 체크 (FastAPI 특성상 빈 값도 리스트에 들어올 수 있음)
             if not img.filename:
                 continue
 
-            # 확장자 체크
+            # 확장자 체크 및 Content-Type 결정 (클라이언트가 보낸 타입은 신뢰하지 않음)
             ext = os.path.splitext(img.filename)[1].lower()
-            if ext not in allowed_extensions:
+            if ext not in CONTACT_IMAGE_TYPES:
                 return {"status": "error", "message": f"허용되지 않은 파일 형식입니다: {img.filename}"}
 
             # 크기 체크 (2MB = 2 * 1024 * 1024 bytes)
@@ -755,26 +918,18 @@ async def handle_contact_form(
             if len(content) > 2 * 1024 * 1024:
                 return {"status": "error", "message": f"파일 크기가 2MB를 초과합니다: {img.filename}"}
 
-            # 이미지 저장을 위해 포인터 리셋 후 리스트에 보관하거나 바이너리 유지
-            validated_images.append((img.filename, content))
+            validated_images.append((os.path.basename(img.filename), CONTACT_IMAGE_TYPES[ext], content))
 
-    # 5. 텔레그램 메시지 구성 및 스레드풀 비동기 발송 (타임아웃 10초 적용으로 이벤트 루프 블로킹/무한대기 원천 차단)
-    text_content = f"📩 [amuredo] 신규 문의 접수\n\n- 이메일: {email}\n- 문의내용:\n{message}"
-
-    def _send_contact_to_telegram():
-        tg_url = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage"
-        requests.post(tg_url, data={"chat_id": TELEGRAM_CHAT_ID, "text": text_content}, timeout=10)
-
-        if validated_images:
-            img_url = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendPhoto"
-            for _, content in validated_images:
-                requests.post(img_url, data={"chat_id": TELEGRAM_CHAT_ID}, files={"photo": content}, timeout=10)
-
+    # 5. 첨부 이미지 Storage 업로드 + 문의 RTDB 저장 (실패 시 업로드분 롤백 후 오류 응답)
     try:
-        await run_in_threadpool(_send_contact_to_telegram)
-        logger.info(f"✅ 텔레그램 발송 완료: {email}의 문의사항을 전달했습니다.")
-        return {"status": "success", "message": "문의가 성공적으로 전달되었습니다."}
-
+        inquiry_id, saved_images = await run_in_threadpool(
+            _save_contact_inquiry, email, msg_stripped, validated_images
+        )
     except Exception as e:
-        logger.error(f"🔥 텔레그램 발송 중 오류 발생: {e}")
-        return {"status": "error", "message": "서버 통신 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요."}
+        logger.error(f"🔥 문의 저장 중 오류 발생: {e}")
+        return {"status": "error", "message": "문의 저장 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요."}
+
+    # 6. 텔레그램 알림은 응답을 보낸 뒤 백그라운드로 발송 (고객 대기 시간 최소화)
+    background_tasks.add_task(_notify_contact_inquiry, inquiry_id, email, msg_stripped, validated_images)
+    logger.info(f"✅ 문의 접수 완료: {inquiry_id} (이미지 {len(saved_images)}장)")
+    return {"status": "success", "message": "문의가 성공적으로 전달되었습니다."}

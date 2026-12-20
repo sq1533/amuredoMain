@@ -73,39 +73,79 @@ document.addEventListener("DOMContentLoaded", () => {
         renderPreviews(); // 다시 그리기
     }
 
-    // 4. 이미지 파일 추가 이벤트
-    imageInput.addEventListener("change", (e) => {
+    // 4. 이미지 파일 추가 이벤트 (전송 전 브라우저에서 리사이즈/압축)
+    const MAX_FILE_COUNT = 5;
+    const MAX_RAW_SIZE = 20 * 1024 * 1024;   // 원본 허용 최대 20MB
+    const MAX_UPLOAD_SIZE = 2 * 1024 * 1024; // 압축 후 서버 전송 한도 2MB
+    const MAX_DIMENSION = 1280;
+    const JPEG_QUALITY = 0.8;
+
+    async function compressImage(file) {
+        const isJpeg = /jpe?g$/i.test(file.name);
+        if (isJpeg && file.size <= 500 * 1024) return file;
+
+        try {
+            const bitmap = await createImageBitmap(file);
+            const scale = Math.min(1, MAX_DIMENSION / Math.max(bitmap.width, bitmap.height));
+            const width = Math.max(1, Math.round(bitmap.width * scale));
+            const height = Math.max(1, Math.round(bitmap.height * scale));
+
+            const canvas = document.createElement("canvas");
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext("2d");
+            ctx.fillStyle = "#ffffff"; // 투명 PNG를 JPEG로 변환할 때 검게 나오지 않도록 흰색 배경
+            ctx.fillRect(0, 0, width, height);
+            ctx.drawImage(bitmap, 0, 0, width, height);
+            if (bitmap.close) bitmap.close();
+
+            const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", JPEG_QUALITY));
+            if (!blob || blob.size >= file.size) return file;
+
+            const outputName = `${file.name.replace(/\.[^.]+$/, "")}.jpg`;
+            return new File([blob], outputName, { type: "image/jpeg", lastModified: Date.now() });
+        } catch (error) {
+            console.warn("이미지 압축 실패, 원본을 그대로 사용합니다:", error);
+            return file;
+        }
+    }
+
+    imageInput.addEventListener("change", async (e) => {
         const newFiles = Array.from(e.target.files);
         const allowedExtensions = ["jpg", "jpeg", "png", "webp"];
-        const maxSize = 2 * 1024 * 1024; // 2MB
 
         for (const file of newFiles) {
             // 5장 제한 체크
-            if (selectedFiles.length >= 5) {
+            if (selectedFiles.length >= MAX_FILE_COUNT) {
                 alert("이미지는 최대 5개까지만 첨부할 수 있습니다.");
                 break;
             }
 
-            // 확장자 및 크기 검사
+            // 확장자 및 원본 크기 검사
             const ext = file.name.split(".").pop().toLowerCase();
             if (!allowedExtensions.includes(ext)) {
                 alert(`허용되지 않은 파일 형식입니다: ${file.name}`);
                 continue;
             }
-            if (file.size > maxSize) {
-                alert(`파일 크기가 2MB를 초과합니다: ${file.name}`);
+            if (file.size > MAX_RAW_SIZE) {
+                alert(`파일 크기가 20MB를 초과합니다: ${file.name}`);
                 continue;
             }
 
-            // 모든 통과 시 배열에 추가
-            selectedFiles.push(file);
+            const compressed = await compressImage(file);
+            if (compressed.size > MAX_UPLOAD_SIZE) {
+                alert(`이미지를 압축했지만 2MB를 초과합니다: ${file.name}`);
+                continue;
+            }
+
+            selectedFiles.push(compressed);
         }
 
         renderPreviews();
         imageInput.value = ""; // 동일 파일 다시 올리기 가능하도록 인풋 리셋
     });
 
-    // 5. 폼 전송 처리 (보내기 클릭 -> 문의 전송 중 안내 팝업 -> 텔레그램 발송 완료 -> 전송 완료 팝업)
+    // 5. 폼 전송 처리 (보내기 클릭 -> 문의 접수 중 안내 팝업 -> 접수 완료 -> 전송 완료 팝업)
     contactForm.addEventListener("submit", async (e) => {
         e.preventDefault();
 
