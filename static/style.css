@@ -46,6 +46,10 @@
     --shell-bottom-nav-h: clamp(52px, 8vh, 60px);
     --shell-bottom-nav-h: clamp(52px, 8svh, 60px);
     --safe-bottom: env(safe-area-inset-bottom, 0px);
+
+    /* 상단 헤더 우측 고객 메뉴(로그인 상태 = 아이콘 4개 + 간격 3개) 기준 고정 폭
+       - 로그인/비로그인 상태에서도 중앙 메뉴(STYLE/STORY 등)의 위치가 동일하도록 고정합니다. */
+    --header-right-nav-w: calc(4 * (1.45rem + 8px) + 3 * 2rem);
 }
 
 /* 기본 리셋 */
@@ -3968,7 +3972,9 @@ body.main-body {
     gap: 2rem !important;
     align-items: center !important;
     justify-content: flex-end !important;
-    flex: 0 0 auto !important;
+    /* 로그인 상태 기준 고정 폭: 비로그인(아이콘 1개)이어도 중앙 메뉴 위치가 움직이지 않음 */
+    flex: 0 0 var(--header-right-nav-w) !important;
+    width: var(--header-right-nav-w) !important;
 }
 
 /* PC 플로팅 퀵 메뉴바 (오른쪽 하단 fixed 고정) */
@@ -5091,6 +5097,9 @@ body.main-body {
 
 /* STYLE / STORY 링크 추가로 4개 항목이 되는 좁은 PC 폭에서는 간격·여백을 줄여 겹침 방지 */
 @media screen and (min-width: 1025px) and (max-width: 1320px) {
+    :root {
+        --header-right-nav-w: calc(4 * (1.45rem + 8px) + 3 * 1.25rem);
+    }
     .main-header,
     .main-header.scrolled {
         padding: 0 2.5rem !important;
