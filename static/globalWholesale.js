@@ -189,6 +189,7 @@ document.addEventListener("DOMContentLoaded", () => {
                         <button type="button" class="nav-switch-btn subnav-item-btn" onclick="location.href='/trench'">트렌치</button>
                         <button type="button" class="nav-switch-btn subnav-item-btn" onclick="location.href='/ascot'">애스콧</button>
                         <button type="button" class="nav-switch-btn subnav-item-btn" onclick="location.href='/uncon'">언컨</button>
+                        <button type="button" class="nav-switch-btn subnav-item-btn" onclick="location.href='/chesterfield'">체스터필드</button>
                         <button type="button" class="nav-switch-btn subnav-item-btn" onclick="location.href='/bolero'">볼레로</button>
                         <button type="button" class="nav-switch-btn subnav-item-btn" onclick="location.href='/dublin'">더블린</button>
                     </div>
@@ -216,6 +217,7 @@ document.addEventListener("DOMContentLoaded", () => {
                                 <li><button type="button" class="nav-switch-btn mobile-subnav-btn" onclick="location.href='/trench'">트렌치</button></li>
                                 <li><button type="button" class="nav-switch-btn mobile-subnav-btn" onclick="location.href='/ascot'">애스콧</button></li>
                                 <li><button type="button" class="nav-switch-btn mobile-subnav-btn" onclick="location.href='/uncon'">언컨</button></li>
+                                <li><button type="button" class="nav-switch-btn mobile-subnav-btn" onclick="location.href='/chesterfield'">체스터필드</button></li>
                                 <li><button type="button" class="nav-switch-btn mobile-subnav-btn" onclick="location.href='/bolero'">볼레로</button></li>
                                 <li><button type="button" class="nav-switch-btn mobile-subnav-btn" onclick="location.href='/dublin'">더블린</button></li>
                             </ul>
@@ -361,7 +363,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const mobileGroups = document.querySelectorAll(".mobile-nav-group");
         const currentPath = window.location.pathname.toLowerCase();
         const amuredoPaths = ["/oxford", "/denim", "/linen"];
-        const antiochPaths = ["/trench", "/ascot", "/uncon", "/bolero", "/dublin"];
+        const antiochPaths = ["/trench", "/ascot", "/uncon", "/chesterfield", "/bolero", "/dublin"];
 
         mobileGroups.forEach(group => {
             const trigger = group.querySelector(".mobile-brand-trigger");

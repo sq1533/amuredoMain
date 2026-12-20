@@ -4351,6 +4351,31 @@ body.main-body {
     object-fit: cover !important;
 }
 
+/* PC(1025px 이상)에서 컬렉션 카드가 6개일 때 6열 배치 (1024px 이하는 2열 유지) */
+@media screen and (min-width: 1025px) {
+    .antioch-collection-grid.antioch-collection-grid-6 {
+        grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+    }
+}
+
+/* 시리즈 배너 이미지 준비 전 준비중 플레이스홀더 (Chesterfield) */
+.antioch-collection-card .series-img-wrapper.series-img-placeholder {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    background: var(--color-bg-primary) !important;
+    border: 1px dashed var(--color-border) !important;
+    box-shadow: none !important;
+}
+
+.antioch-collection-card .series-placeholder-text {
+    font-family: var(--font-serif) !important;
+    font-size: 0.9rem !important;
+    font-weight: 700 !important;
+    letter-spacing: 2px !important;
+    color: #b3ada4 !important;
+}
+
 .antioch-collection-label {
     font-size: 1.05rem !important;
     font-weight: 700 !important;

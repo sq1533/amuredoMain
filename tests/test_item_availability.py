@@ -25,6 +25,9 @@ class FakeQuery:
         assert op == "=="
         return FakeQuery([d for d in self._docs if (d._data or {}).get(field) == value])
 
+    def limit(self, count):
+        return FakeQuery(self._docs[:count])
+
     def stream(self):
         return list(self._docs)
 
@@ -125,3 +128,23 @@ def test_detail_and_search_expose_on_sale(monkeypatch):
     found = client.get("/api/items/search", params={"q": "안경"}).json()["items"]
     by_id = {i["id"]: i["on_sale"] for i in found}
     assert by_id == {"A1": True, "B1": False, "B2": False}
+
+
+def test_chesterfield_category_page_serves_item_list(monkeypatch):
+    monkeypatch.setattr(main, "db", FakeDb({
+        "item_ato": FakeCollection(DOCS["item_ato"]),
+    }))
+    client = TestClient(main.app)
+
+    response = client.get("/chesterfield")
+    assert response.status_code == 200
+    assert 'id="categoryGrid"' in response.text
+
+
+def test_empty_category_page_serves_ready_page(monkeypatch):
+    monkeypatch.setattr(main, "db", FakeDb({}))
+    client = TestClient(main.app)
+
+    response = client.get("/chesterfield")
+    assert response.status_code == 200
+    assert "ready-page-title" in response.text

@@ -20,12 +20,12 @@
     <meta property="og:type" content="website">
     
     <!-- 아무레도 브랜드 파비콘(Favicon) 설정 -->
-    <link rel="icon" href="/static/img/icon.webp?v=140.0" type="image/webp">
-    <link rel="apple-touch-icon" href="/static/img/icon.webp?v=140.0">
+    <link rel="icon" href="/static/img/icon.webp?v=141.0" type="image/webp">
+    <link rel="apple-touch-icon" href="/static/img/icon.webp?v=141.0">
     <!-- 전역 메인 폰트: 프리텐다드(Pretendard) 연결 -->
     <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
     <!-- 외부 스타일시트 연결 (캐시 무효화) -->
-    <link rel="stylesheet" href="/static/style.css?v=140.0">
+    <link rel="stylesheet" href="/static/style.css?v=141.0">
     <!-- Google tag (gtag.js) -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=AW-17793333010"></script>
     <script>
@@ -228,6 +228,7 @@
                         <button type="button" class="nav-switch-btn subnav-item-btn" onclick="location.href='/trench'">트렌치</button>
                         <button type="button" class="nav-switch-btn subnav-item-btn" onclick="location.href='/ascot'">애스콧</button>
                         <button type="button" class="nav-switch-btn subnav-item-btn" onclick="location.href='/uncon'">언컨</button>
+                        <button type="button" class="nav-switch-btn subnav-item-btn" onclick="location.href='/chesterfield'">체스터필드</button>
                         <button type="button" class="nav-switch-btn subnav-item-btn" onclick="location.href='/bolero'">볼레로</button>
                         <button type="button" class="nav-switch-btn subnav-item-btn" onclick="location.href='/dublin'">더블린</button>
                     </div>
@@ -255,6 +256,7 @@
                                 <li><button type="button" class="nav-switch-btn mobile-subnav-btn" onclick="location.href='/trench'">트렌치</button></li>
                                 <li><button type="button" class="nav-switch-btn mobile-subnav-btn" onclick="location.href='/ascot'">애스콧</button></li>
                                 <li><button type="button" class="nav-switch-btn mobile-subnav-btn" onclick="location.href='/uncon'">언컨</button></li>
+                                <li><button type="button" class="nav-switch-btn mobile-subnav-btn" onclick="location.href='/chesterfield'">체스터필드</button></li>
                                 <li><button type="button" class="nav-switch-btn mobile-subnav-btn" onclick="location.href='/bolero'">볼레로</button></li>
                                 <li><button type="button" class="nav-switch-btn mobile-subnav-btn" onclick="location.href='/dublin'">더블린</button></li>
                             </ul>
@@ -343,8 +345,8 @@
                 <h2 class="font-serif fs-t" style="font-weight: 800; color: #4A2E1B; margin: 20px 0 25px 0;">ANTIOCH 컬렉션</h2>
             </div>
 
-            <!-- 5분할 컬렉션 그리드 컨테이너 (PC 5열 / 와이드모바일·모바일 2열 동일 너비) -->
-            <div class="grid-cell series-gap-title antioch-collection-grid">
+            <!-- 6분할 컬렉션 그리드 컨테이너 (PC 6열 / 와이드모바일·모바일 2열 동일 너비) -->
+            <div class="grid-cell series-gap-title antioch-collection-grid antioch-collection-grid-6">
                 <!-- 1. Trench -->
                 <div class="antioch-collection-card" onclick="location.href='/trench'">
                     <div class="series-img-wrapper">
@@ -369,7 +371,14 @@
                     </div>
                     <span class="antioch-collection-label">Uncon</span>
                 </div>
-                <!-- 4. Bolero -->
+                <!-- 4. Chesterfield (시리즈 배너 03_series_chesterfield.webp 준비 전 준비중 표시) -->
+                <div class="antioch-collection-card" onclick="location.href='/chesterfield'">
+                    <div class="series-img-wrapper series-img-placeholder">
+                        <span class="series-placeholder-text">COMING SOON</span>
+                    </div>
+                    <span class="antioch-collection-label">Chesterfield</span>
+                </div>
+                <!-- 5. Bolero -->
                 <div class="antioch-collection-card" onclick="location.href='/bolero'">
                     <div class="series-img-wrapper">
                         <img src="/static/img/03_series_bolero.webp" alt="Bolero" class="base-img">
@@ -377,7 +386,7 @@
                     </div>
                     <span class="antioch-collection-label">Bolero</span>
                 </div>
-                <!-- 5. Dublin -->
+                <!-- 6. Dublin -->
                 <div class="antioch-collection-card" onclick="location.href='/dublin'">
                     <div class="series-img-wrapper">
                         <img src="/static/img/03_series_dublin.webp" alt="Dublin" class="base-img">
@@ -472,8 +481,8 @@
         </div>
 
     <!-- 공통 로직 자바스크립트 연결 (캐시 무효화 v5.3) -->
-    <script src="/static/main.js?v=140.0"></script>
-<script src="/static/globalWholesale.js?v=140.0"></script>
+    <script src="/static/main.js?v=141.0"></script>
+<script src="/static/globalWholesale.js?v=141.0"></script>
 <footer class="main-footer">
                 <hr class="footer-divider">
                 <div class="footer-info">

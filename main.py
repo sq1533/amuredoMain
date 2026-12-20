@@ -228,6 +228,7 @@ def serve_ready_page():
 @app.get("/trench", response_class=HTMLResponse)
 @app.get("/ascot", response_class=HTMLResponse)
 @app.get("/uncon", response_class=HTMLResponse)
+@app.get("/chesterfield", response_class=HTMLResponse)
 @app.get("/bolero", response_class=HTMLResponse)
 @app.get("/dublin", response_class=HTMLResponse)
 @app.get("/oxford", response_class=HTMLResponse)
