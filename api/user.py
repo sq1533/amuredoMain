@@ -5,7 +5,6 @@ from datetime import date
 from firebase_admin import firestore
 from firebase_admin import db as rtdb
 import requests
-import os
 import re
 import json
 import bcrypt
@@ -13,6 +12,7 @@ import logging
 import urllib.parse
 import secrets
 
+from api.config_loader import load_config_json
 from api.rtdb_keys import sanitize_cart_key
 
 logger = logging.getLogger(__name__)
@@ -34,55 +34,24 @@ def get_social_redirect_uri(request: Request, provider: str) -> str:
         return KAKAO_TEST_REDIRECT_URI if (is_local and KAKAO_TEST_REDIRECT_URI) else KAKAO_REDIRECT_URI
     return ""
 
-# 텔레그램 설정 로드 (database/telegram.json)
-TELEGRAM_BOT_TOKEN = None
-TELEGRAM_CHAT_ID = None
+# 텔레그램 설정 로드 (AMUREDO_TELEGRAM_JSON 환경변수 또는 database/telegram.json)
+telegram_data = load_config_json("telegram.json", "AMUREDO_TELEGRAM_JSON")
+TELEGRAM_BOT_TOKEN = telegram_data.get("bot_token")
+TELEGRAM_CHAT_ID = telegram_data.get("user_request_id")
 
-telegram_config_path = os.path.join(os.path.dirname(__file__), "..", "database", "telegram.json")
-try:
-    if os.path.exists(telegram_config_path):
-        with open(telegram_config_path, "r", encoding="utf-8") as f:
-            telegram_data = json.load(f)
-            TELEGRAM_BOT_TOKEN = telegram_data.get("bot_token")
-            TELEGRAM_CHAT_ID = telegram_data.get("user_request_id")
-except Exception as e:
-    logger.error(f"🔥 텔레그램 설정 파일 로드 에러: {e}")
+# 네이버 API 설정 로드 (AMUREDO_NAVER_API_JSON 환경변수 또는 database/naver_api.json)
+naver_data = load_config_json("naver_api.json", "AMUREDO_NAVER_API_JSON")
+NAVER_CLIENT_ID = naver_data.get("client_id")
+NAVER_CLIENT_SECRET = naver_data.get("client_secret")
+NAVER_REDIRECT_URI = naver_data.get("redirect_uri")
+NAVER_TEST_REDIRECT_URI = naver_data.get("test_redirect_uri")
 
-# 네이버 API 설정 로드 (database/naver_api.json)
-NAVER_CLIENT_ID = None
-NAVER_CLIENT_SECRET = None
-NAVER_REDIRECT_URI = None
-NAVER_TEST_REDIRECT_URI = None
-
-naver_config_path = os.path.join(os.path.dirname(__file__), "..", "database", "naver_api.json")
-try:
-    if os.path.exists(naver_config_path):
-        with open(naver_config_path, "r", encoding="utf-8") as f:
-            naver_data = json.load(f)
-            NAVER_CLIENT_ID = naver_data.get("client_id")
-            NAVER_CLIENT_SECRET = naver_data.get("client_secret")
-            NAVER_REDIRECT_URI = naver_data.get("redirect_uri")
-            NAVER_TEST_REDIRECT_URI = naver_data.get("test_redirect_uri")
-except Exception as e:
-    logger.error(f"🔥 네이버 API 설정 파일 로드 에러: {e}")
-
-# 카카오 API 설정 로드 (database/kakao_api.json)
-KAKAO_CLIENT_ID = None
-KAKAO_CLIENT_SECRET = None
-KAKAO_REDIRECT_URI = None
-KAKAO_TEST_REDIRECT_URI = None
-
-kakao_config_path = os.path.join(os.path.dirname(__file__), "..", "database", "kakao_api.json")
-try:
-    if os.path.exists(kakao_config_path):
-        with open(kakao_config_path, "r", encoding="utf-8") as f:
-            kakao_data = json.load(f)
-            KAKAO_CLIENT_ID = kakao_data.get("client_id")
-            KAKAO_CLIENT_SECRET = kakao_data.get("client_secret")
-            KAKAO_REDIRECT_URI = kakao_data.get("redirect_uri")
-            KAKAO_TEST_REDIRECT_URI = kakao_data.get("test_redirect_uri")
-except Exception as e:
-    logger.error(f"🔥 카카오 API 설정 파일 로드 에러: {e}")
+# 카카오 API 설정 로드 (AMUREDO_KAKAO_API_JSON 환경변수 또는 database/kakao_api.json)
+kakao_data = load_config_json("kakao_api.json", "AMUREDO_KAKAO_API_JSON")
+KAKAO_CLIENT_ID = kakao_data.get("client_id")
+KAKAO_CLIENT_SECRET = kakao_data.get("client_secret")
+KAKAO_REDIRECT_URI = kakao_data.get("redirect_uri")
+KAKAO_TEST_REDIRECT_URI = kakao_data.get("test_redirect_uri")
 
 def get_password_hash(password: str) -> str:
     # bcrypt는 바이트 문자열을 사용하므로 인코딩 후 해싱, DB 저장을 위해 다시 디코딩합니다.
@@ -489,7 +458,7 @@ async def _complete_social_login(
 @router.get("/login/naver")
 async def naver_login(request: Request, next: str = None, agree: bool = False):
     if not NAVER_CLIENT_ID or not NAVER_REDIRECT_URI:
-        raise HTTPException(status_code=500, detail="네이버 API 설정이 완료되지 않았습니다. database/naver_api.json을 생성해 주세요.")
+        raise HTTPException(status_code=500, detail="네이버 API 설정이 완료되지 않았습니다. database/naver_api.json 또는 AMUREDO_NAVER_API_JSON 환경변수를 설정해 주세요.")
 
     # 이전 페이지 경로 기억
     if next:
@@ -599,7 +568,7 @@ async def naver_callback(request: Request, code: str = None, state: str = None, 
 @router.get("/login/kakao")
 async def kakao_login(request: Request, next: str = None, agree: bool = False):
     if not KAKAO_CLIENT_ID or not KAKAO_REDIRECT_URI:
-        raise HTTPException(status_code=500, detail="카카오 API 설정이 완료되지 않았습니다. database/kakao_api.json을 생성해 주세요.")
+        raise HTTPException(status_code=500, detail="카카오 API 설정이 완료되지 않았습니다. database/kakao_api.json 또는 AMUREDO_KAKAO_API_JSON 환경변수를 설정해 주세요.")
 
     # 이전 페이지 경로 기억
     if next:

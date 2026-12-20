@@ -27,6 +27,7 @@ from firebase_admin import credentials, db as rtdb, firestore, storage
 from starlette.concurrency import run_in_threadpool
 from starlette.middleware.sessions import SessionMiddleware
 
+from api.config_loader import load_config_json
 from api.general_orders import router as general_order_router
 from api.orders import router as order_router
 from api.payment_fail import router as payment_fail_router
@@ -747,18 +748,14 @@ def get_related_items(item_id: str):
 #   - 텔레그램 알림은 응답을 보낸 뒤 백그라운드로 발송합니다.
 # -------------------------------------------------------------
 
-# 텔레그램 보안 설정 로드 (database/telegram.json)
-tg_config_path = os.path.join(os.path.dirname(__file__), "database", "telegram.json")
-try:
-    with open(tg_config_path, "r", encoding="utf-8") as f:
-        tg_data = json.load(f)
-        TELEGRAM_BOT_TOKEN = tg_data.get("bot_token")
-        TELEGRAM_CHAT_ID = tg_data.get("user_request_id")
+# 텔레그램 보안 설정 로드 (AMUREDO_TELEGRAM_JSON 환경변수 또는 database/telegram.json)
+tg_data = load_config_json("telegram.json", "AMUREDO_TELEGRAM_JSON")
+TELEGRAM_BOT_TOKEN = tg_data.get("bot_token")
+TELEGRAM_CHAT_ID = tg_data.get("user_request_id")
+if TELEGRAM_BOT_TOKEN:
     logger.info("✅ Telegram 봇 정보 로드 완료")
-except Exception as e:
-    logger.error(f"🔥 Telegram 설정 파일 로드 실패: {e}")
-    TELEGRAM_BOT_TOKEN = None
-    TELEGRAM_CHAT_ID = None
+else:
+    logger.warning("⚠️ Telegram 설정 없음 (AMUREDO_TELEGRAM_JSON 또는 database/telegram.json)")
 
 CONTACT_IMAGE_TYPES = {
     ".jpg": "image/jpeg",

@@ -9,6 +9,7 @@ import requests
 from fastapi import Request
 from firebase_admin import db as rtdb
 
+from api.config_loader import load_config_json
 from api.rtdb_keys import sanitize_order_key
 
 logger = logging.getLogger(__name__)
@@ -20,51 +21,23 @@ def get_base_url(request: Request) -> str:
     return f"{scheme}://{request.url.netloc}"
 
 # -------------------------------------------------------------
-# 다날 결제 설정 로드
+# 다날 결제 설정 로드 (AMUREDO_DANAL_API_JSON 환경변수 또는 database/danal_api.json)
 # -------------------------------------------------------------
-DANAL_CLIENT_KEY = ""
-
-DANAL_MERCHANT_ID = ""
-
-DANAL_SECRET_KEY = ""
-
-DANAL_API_URL = "https://one-api.danalpay.com"
-
-danal_config_path = os.path.join(os.path.dirname(__file__), "..", "database", "danal_api.json")
-
-try:
-    if os.path.exists(danal_config_path):
-        with open(danal_config_path, "r", encoding="utf-8") as f:
-            danal_data = json.load(f)
-            DANAL_CLIENT_KEY = danal_data.get("client_key", "")
-            DANAL_MERCHANT_ID = danal_data.get("merchant_id", "")
-            DANAL_SECRET_KEY = danal_data.get("secret_key", "")
-            DANAL_API_URL = danal_data.get("api_url", "https://api.danalpay.com")
-except Exception as e:
-    logger.error(f"🔥 다날 설정 로드 에러: {e}")
+danal_data = load_config_json("danal_api.json", "AMUREDO_DANAL_API_JSON")
+DANAL_CLIENT_KEY = danal_data.get("client_key", "")
+DANAL_MERCHANT_ID = danal_data.get("merchant_id", "")
+DANAL_SECRET_KEY = danal_data.get("secret_key", "")
+DANAL_API_URL = danal_data.get("api_url", "https://one-api.danalpay.com")
 
 # -------------------------------------------------------------
-# 카카오페이 & 토스페이 설정 로드
+# 카카오페이 & 토스페이 설정 로드 (AMUREDO_PAY_API_JSON 환경변수 또는 database/pay_api.json)
 # -------------------------------------------------------------
-KAKAOPAY_CID = ""
-
-KAKAOPAY_SECRET_KEY = ""
-
-TOSSPAY_API_KEY = ""
-
-pay_config_path = os.path.join(os.path.dirname(__file__), "..", "database", "pay_api.json")
-
-try:
-    if os.path.exists(pay_config_path):
-        with open(pay_config_path, "r", encoding="utf-8") as f:
-            pay_data = json.load(f)
-            kp_data = pay_data.get("kakaopay", {})
-            KAKAOPAY_CID = kp_data.get("cid", "")
-            KAKAOPAY_SECRET_KEY = kp_data.get("secret_key", "")
-            tp_data = pay_data.get("tosspay", {})
-            TOSSPAY_API_KEY = tp_data.get("api_key", "")
-except Exception as e:
-    logger.error(f"🔥 카카오페이/토스페이 설정 로드 에러: {e}")
+pay_data = load_config_json("pay_api.json", "AMUREDO_PAY_API_JSON")
+kp_data = pay_data.get("kakaopay", {})
+tp_data = pay_data.get("tosspay", {})
+KAKAOPAY_CID = kp_data.get("cid", "")
+KAKAOPAY_SECRET_KEY = kp_data.get("secret_key", "")
+TOSSPAY_API_KEY = tp_data.get("api_key", "")
 
 def confirm_danal_payment(method: str, transaction_id: str, merchant_id: str, amount: int, order_id: str) -> dict:
     """
