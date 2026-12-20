@@ -4884,21 +4884,53 @@ body.main-body {
 .guide-modal-content {
     position: relative !important;
     margin: auto !important;
-    background: linear-gradient(
-        180deg,
-        var(--color-walnut, var(--color-walnut)) 0%,
-        var(--color-walnut, var(--color-walnut)) 10%,
-        var(--color-bg-white, var(--color-bg-white)) 10%,
-        var(--color-bg-white, var(--color-bg-white)) 100%
-    ) !important;
+    /* 상단 브라운 포인트 바 제거: 오프화이트 바탕 + 에디토리얼 타이포그래피 */
+    background: #FCFBF9 !important;
     color: var(--color-text-primary, var(--color-text-primary)) !important;
     border-radius: 0;
     border: 1px solid var(--color-border, var(--color-border)) !important;
     box-shadow: 0 20px 50px rgba(0, 0, 0, 0.22) !important;
-    padding: 44px 28px 28px 28px !important;
+    padding: 30px 28px 28px 28px !important;
     box-sizing: border-box !important;
     overflow: hidden !important;
     transform: none;
+    isolation: isolate;
+}
+
+/* 팝업 상단 eyebrow (브랜드 워드마크 캡션) */
+.amuredo-popup-card::before,
+.ws-modal-content::before,
+.modal-content::before,
+.guide-modal-content::before {
+    content: "AMUREDO";
+    display: block !important;
+    font-family: var(--font-primary) !important;
+    font-size: 0.68rem !important;
+    font-weight: 700 !important;
+    letter-spacing: 3.5px !important;
+    color: rgba(74, 46, 27, 0.55) !important;
+    text-align: center !important;
+    margin: 0 0 12px 0 !important;
+}
+
+/* 팝업 우하단 워터마크 (배경 위, 콘텐츠 아래에 배치) */
+.amuredo-popup-card::after,
+.ws-modal-content::after,
+.modal-content::after,
+.guide-modal-content::after {
+    content: "AMUREDO";
+    position: absolute !important;
+    right: 12px !important;
+    bottom: 4px !important;
+    z-index: -1;
+    font-family: var(--font-serif) !important;
+    font-size: 2rem !important;
+    font-weight: 800 !important;
+    letter-spacing: 2px !important;
+    line-height: 1 !important;
+    color: rgba(74, 46, 27, 0.055) !important;
+    pointer-events: none !important;
+    white-space: nowrap !important;
 }
 
 .amuredo-popup-card,
@@ -4913,13 +4945,29 @@ body.main-body {
 .modal-content h2,
 .modal-content h3,
 .guide-modal-content h3 {
-    font-size: 1.2rem !important;
+    font-family: var(--font-serif) !important;
+    font-size: 1.3rem !important;
     font-weight: 800 !important;
-    color: var(--color-text-primary, var(--color-text-primary)) !important;
-    margin: 6px 0 12px 0 !important;
-    letter-spacing: -0.4px !important;
-    line-height: 1.35 !important;
+    color: var(--color-walnut, var(--color-walnut)) !important;
+    margin: 0 0 14px 0 !important;
+    letter-spacing: -0.2px !important;
+    line-height: 1.4 !important;
     word-break: keep-all !important;
+}
+
+/* 팝업 타이틀 아래 짧은 월넛 액센트 라인 */
+.amuredo-popup-title::after,
+.ws-modal-content h2::after,
+.ws-modal-content h3::after,
+.modal-content h2::after,
+.modal-content h3::after,
+.guide-modal-content h3::after {
+    content: "";
+    display: block !important;
+    width: 28px !important;
+    height: 2px !important;
+    background: var(--color-walnut, var(--color-walnut)) !important;
+    margin: 12px auto 0 auto !important;
 }
 
 .amuredo-popup-message {
