@@ -3857,11 +3857,11 @@ body.main-body {
     text-shadow: none;
 }
 
+/* 로고와 고객 메뉴 사이 남는 공간을 분할해 가운데 배치 (flex: 1) */
 .pc-nav-center {
-    position: absolute !important;
-    left: 50% !important;
-    top: 2vw !important;
-    transform: translate(-50%, -50%);
+    flex: 1 1 auto !important;
+    min-width: 0;
+    height: 4vw;
     display: flex;
     gap: 4rem !important;
     align-items: center !important;
@@ -5089,11 +5089,30 @@ body.main-body {
     letter-spacing: 1px !important;
 }
 
-/* STYLE / STORY 링크 추가로 4개 항목이 되는 좁은 PC 폭에서는 간격을 줄여 로고 겹침 방지 */
-@media screen and (min-width: 1025px) and (max-width: 1240px) {
-    .pc-nav-center {
-        gap: 1.4rem !important;
+/* STYLE / STORY 링크 추가로 4개 항목이 되는 좁은 PC 폭에서는 간격·여백을 줄여 겹침 방지 */
+@media screen and (min-width: 1025px) and (max-width: 1320px) {
+    .main-header,
+    .main-header.scrolled {
+        padding: 0 2.5rem !important;
     }
+    .main-header .logo-wrapper {
+        width: 130px !important;
+    }
+    .pc-nav-center {
+        gap: 1.25rem !important;
+    }
+    .pc-nav-right {
+        gap: 1.25rem !important;
+    }
+    .pc-subnav-bar {
+        left: 2.5rem;
+        right: 2.5rem;
+        width: calc(100% - 5rem);
+    }
+}
+
+.pc-nav-center .nav-switch-btn {
+    white-space: nowrap;
 }
 
 .pc-top-link::after {
