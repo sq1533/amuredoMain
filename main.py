@@ -61,6 +61,10 @@ if not session_secret:
     try:
         # 세션 키 파일이 없으면 강력한 무작위 키를 생성하여 저장 (서버 재시작 시 로그인 유지 목적)
         if not os.path.exists(session_config_path):
+            logger.warning(
+                "⚠️ AMUREDO_SESSION_SECRET 미설정 + database/session.json 없음 → 임시 세션 키를 생성합니다. "
+                "(재시작/다중 인스턴스에서 로그인이 유지되지 않을 수 있습니다)"
+            )
             os.makedirs(os.path.dirname(session_config_path), exist_ok=True)
             with open(session_config_path, "w", encoding="utf-8") as f:
                 json.dump({"secret_key": secrets.token_hex(32)}, f, indent=4)
@@ -125,17 +129,38 @@ async def csrf_protection_middleware(request: Request, call_next):
 # ---------------------------------------------------------
 cred_path = os.path.join(os.path.dirname(__file__), "database", "firebase.json")
 config_path = os.path.join(os.path.dirname(__file__), "database", "firebase_config.json")
+
+# RTDB 기본 URL (운영 컨테이너에 database/firebase_config.json 이 없을 때 사용)
+DEFAULT_RTDB_URL = "https://shop-demo-5d78e-default-rtdb.firebaseio.com"
+
+
+def _load_firebase_options() -> dict:
+    """database/firebase_config.json 또는 환경변수에서 Firebase(RTDB) 설정을 구성합니다."""
+    options = {}
+    if os.path.exists(config_path):
+        with open(config_path, "r", encoding="utf-8") as cf:
+            options = json.load(cf) or {}
+    rtdb_url = (
+        options.get("databaseURL")
+        or os.getenv("AMUREDO_RTDB_URL")
+        or os.getenv("FIREBASE_DATABASE_URL")
+        or DEFAULT_RTDB_URL
+    ).strip()
+    if rtdb_url:
+        options["databaseURL"] = rtdb_url
+    return options
+
+
 try:
     if not firebase_admin._apps:
-        cred = credentials.Certificate(cred_path)
-
-        # RTDB URL 설정 파일 로드
-        db_options = {}
-        if os.path.exists(config_path):
-            with open(config_path, "r", encoding="utf-8") as cf:
-                db_options = json.load(cf)
-
-        firebase_admin.initialize_app(cred, db_options)
+        db_options = _load_firebase_options()
+        if os.path.exists(cred_path):
+            firebase_admin.initialize_app(credentials.Certificate(cred_path), db_options)
+        else:
+            # 컨테이너 이미지에는 자격증명 파일을 포함하지 않으므로(.dockerignore),
+            # 파일이 없으면 Cloud Run 서비스 계정 등 ADC(Application Default Credentials)로 초기화합니다.
+            logger.info("ℹ️ database/firebase.json 없음 → Application Default Credentials로 Firebase 초기화")
+            firebase_admin.initialize_app(credentials.ApplicationDefault(), db_options)
     db = firestore.client()
 except Exception as e:
     logger.error(f"🔥 Firebase 인증 파일 초기화 실패: {e}")
@@ -157,6 +182,36 @@ def _serve_static_html(filename: str, fallback_msg: str = "<h1>페이지를 찾�
         with open(file_path, "r", encoding="utf-8", errors="replace") as f:
             return HTMLResponse(content=f.read())
     return HTMLResponse(content=fallback_msg, status_code=status_code)
+
+
+def _service_unavailable_page() -> HTMLResponse:
+    """백엔드(DB) 미연결 시 '상품 준비중'과 구분되는 오류 페이지(503)를 반환합니다."""
+    return HTMLResponse(
+        status_code=503,
+        content="""<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>일시적인 서비스 오류 - 아무래도 안경</title>
+<link rel="stylesheet" href="/static/style.css">
+<style>
+  .error-wrap { max-width: 560px; margin: 160px auto 120px; padding: 0 20px; text-align: center; }
+  .error-title { font-size: var(--fs-t); font-weight: 800; color: var(--color-walnut); margin-bottom: 12px; }
+  .error-desc { font-size: var(--fs-m); color: var(--color-text-sub); line-height: 1.7; margin-bottom: 28px; word-break: keep-all; }
+  .error-home-btn { display: inline-block; padding: 12px 28px; background: var(--color-walnut); color: #fff; font-weight: 700; font-size: var(--fs-sm); text-decoration: none; }
+</style>
+</head>
+<body>
+  <main class="error-wrap">
+    <h1 class="error-title">일시적인 서비스 오류</h1>
+    <p class="error-desc">상품 정보를 불러올 수 없습니다.<br>잠시 후 다시 시도해 주세요.</p>
+    <a class="error-home-btn" href="/">홈으로 이동</a>
+  </main>
+</body>
+</html>""",
+    )
 
 # 상품 검색 시 조회할 필드 (전체 문서 로딩 방지)
 SEARCH_COLLECTIONS = ("item", "item_ato")
@@ -242,9 +297,14 @@ def serve_category_page(request: Request):
     상품이 하나도 없으면 별도 안내 페이지(ready.html)를 노출합니다.
     """
     category = request.url.path.strip("/").split("/")[0].lower()
-    has_items = False
 
-    if db is not None and category:
+    # DB 클라이언트가 초기화되지 않았으면 '상품 준비중'으로 오인되지 않도록 오류 페이지(503)를 반환합니다.
+    if db is None:
+        logger.error(f"🔥 카테고리 페이지 서빙 실패: Firebase DB 클라이언트가 초기화되지 않았습니다. ({category})")
+        return _service_unavailable_page()
+
+    has_items = False
+    if category:
         try:
             target_collection = 'item' if category in {"oxford", "denim", "linen"} else 'item_ato'
             docs = list(db.collection(target_collection).where('sort', '==', category).limit(1).stream())
