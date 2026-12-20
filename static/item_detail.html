@@ -24,7 +24,7 @@
     <!-- 전역 메인 폰트: 프리텐다드(Pretendard) 연결 -->
     <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
     <!-- 외부 공통 스타일시트 연결 (캐시 무효화) -->
-    <link rel="stylesheet" href="/static/style.css?v=139.0">
+    <link rel="stylesheet" href="/static/style.css?v=140.0">
     <!-- Google tag (gtag.js) -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=AW-17793333010"></script>
     <script>
@@ -58,13 +58,20 @@
             margin-left: auto;
             margin-right: 0;
         }
-        .cart-add-btn:hover {
+        .cart-add-btn:not(:disabled):hover {
             background: #362113;
             transform: translateY(-2px);
             box-shadow: 0 6px 18px rgba(14, 58, 91, 0.25);
         }
-        .cart-add-btn:active {
+        .cart-add-btn:not(:disabled):active {
             transform: translateY(0);
+        }
+        /* 판매 준비중 상품: 장바구니 버튼 비활성화 스타일 */
+        .cart-add-btn:disabled {
+            background: #c9c4bd;
+            color: #f8f6f3;
+            cursor: not-allowed;
+            box-shadow: none;
         }
         .detail-images-section {
             margin-top: 60px;
@@ -389,7 +396,7 @@
         </div>
 
     <!-- 상세 페이지 로직 파일 (V버전 증가) -->
-    <script src="/static/itemDetail.js?v=139.0"></script>
+    <script src="/static/itemDetail.js?v=140.0"></script>
     
     <!-- 공통 메뉴 동작용 스크립트 -->
     <script>
@@ -409,7 +416,7 @@
             if(navOverlay) navOverlay.addEventListener("click", toggleMenu);
         });
     </script>
-<script src="/static/globalWholesale.js?v=139.0"></script>
+<script src="/static/globalWholesale.js?v=140.0"></script>
 <footer class="main-footer">
                 <hr class="footer-divider">
                 <div class="footer-info">

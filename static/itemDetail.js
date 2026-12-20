@@ -22,19 +22,27 @@ document.addEventListener("DOMContentLoaded", () => {
                 return;
             }
 
+            // 판매 준비중(on_sale === false) 상품은 이미지와 상품명만 노출합니다.
+            const isOnSale = data.on_sale !== false;
+
             // 상품 이름, 가격 텍스트 렌더링
             itemName.textContent = data.name;
-            itemPrice.textContent = `₩ ${data.price}`;
+            if (isOnSale) {
+                itemPrice.textContent = `₩ ${data.price}`;
+            } else {
+                itemPrice.textContent = "";
+                itemPrice.style.display = 'none';
+            }
 
             // 상품 설명(코멘트) 렌더링 (인용 블록 디자인)
             const detailItemDesc = document.getElementById("detailItemDesc");
             if (detailItemDesc) {
-                if (data.desc && data.desc.trim() !== "") {
+                if (isOnSale && data.desc && data.desc.trim() !== "") {
                     // \n 줄바꿈 문자를 HTML <br> 태그로 치환해 뷰에 투영합니다 (정규식 사용)
                     detailItemDesc.innerHTML = data.desc.replace(/\n/g, '<br>');
                     detailItemDesc.style.display = 'block';
                 } else {
-                    // 코멘트가 빈 값이면 우아하게 숨김 처리합니다.
+                    // 코멘트가 빈 값이거나 판매 준비중이면 숨김 처리합니다.
                     detailItemDesc.style.display = 'none';
                 }
             }
@@ -48,9 +56,10 @@ document.addEventListener("DOMContentLoaded", () => {
             const itemSpecContent = document.getElementById("itemSpecContent");
 
             if (itemSpecAccordion && itemSpecTrigger && itemSpecContent) {
-                const hasSpec = (data.manufacturer && data.manufacturer.trim() !== "") ||
+                const hasSpec = isOnSale && (
+                                (data.manufacturer && data.manufacturer.trim() !== "") ||
                                 (data.country && data.country.trim() !== "") ||
-                                (data.material && data.material.trim() !== "");
+                                (data.material && data.material.trim() !== ""));
 
                 if (hasSpec) {
                     if (specManufacturer) specManufacturer.textContent = data.manufacturer || "-";
@@ -80,9 +89,17 @@ document.addEventListener("DOMContentLoaded", () => {
             if (cartAddBtn) {
                 // 일반고객 상세페이지에서는 항상 장바구니 담기 버튼을 노출시킵니다
                 cartAddBtn.style.display = 'block';
-                cartAddBtn.addEventListener("click", () => {
-                    addToCart(itemId, data.name);
-                });
+                if (isOnSale) {
+                    cartAddBtn.disabled = false;
+                    cartAddBtn.addEventListener("click", () => {
+                        addToCart(itemId, data.name);
+                    });
+                } else {
+                    // 판매 준비중 상품은 장바구니 버튼을 비활성화합니다.
+                    cartAddBtn.disabled = true;
+                    cartAddBtn.setAttribute("aria-disabled", "true");
+                    cartAddBtn.title = "판매 준비중인 상품입니다.";
+                }
             }
 
             // 🏁 [수정] 통합 상세 이미지 섹션 동적 렌더링 (sort_urls -> models -> paths -> info)
@@ -129,7 +146,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 const detailSizeList = document.getElementById("detailSizeList");
                 
                 if (detailInfoSection && detailSizeList) {
-                    if (data.size && Object.keys(data.size).length > 0) {
+                    if (isOnSale && data.size && Object.keys(data.size).length > 0) {
                         const size = data.size;
                         
                         // 데이터 정렬 순서 정의
@@ -173,6 +190,11 @@ document.addEventListener("DOMContentLoaded", () => {
             }
 
             renderSwipeSlider(paths);
+
+            // 판매중 상품에 한해 연관 아이템 섹션을 불러옵니다.
+            if (isOnSale) {
+                loadRelatedItems();
+            }
         })
         .catch(err => {
             console.error(err);
@@ -287,7 +309,9 @@ document.addEventListener("DOMContentLoaded", () => {
     const relatedSection = document.getElementById("relatedSection");
     const relatedTrack = document.getElementById("relatedTrack");
 
-    if (itemId && relatedSection && relatedTrack) {
+    // 판매중 상품에서만 연관 아이템을 노출합니다 (준비중 상품은 이미지와 이름만 표시).
+    function loadRelatedItems() {
+        if (!itemId || !relatedSection || !relatedTrack) return;
         fetch(`/api/items/${itemId}/related`)
             .then(res => res.json())
             .then(data => {

@@ -4128,7 +4128,7 @@ body.main-body {
 
 /* 🕶️ 상품 상세페이지 B2B/B2C 공통 사이즈 정보 (info) 레이아웃 */
 .detail-info-section {
-    display: flex !important;
+    display: flex;
     width: 100%;
     margin: 50px auto;
     padding: 30px;

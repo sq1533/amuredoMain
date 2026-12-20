@@ -159,7 +159,12 @@ def _serve_static_html(filename: str, fallback_msg: str = "<h1>페이지를 찾�
 
 # 상품 검색 시 조회할 필드 (전체 문서 로딩 방지)
 SEARCH_COLLECTIONS = ("item", "item_ato")
-SEARCH_ITEM_FIELDS = ["name", "paths", "price", "wsPrice", "category"]
+SEARCH_ITEM_FIELDS = ["name", "paths", "price", "wsPrice", "category", "event"]
+
+
+def _is_item_on_sale(data: dict) -> bool:
+    """Firestore 상품 문서의 event 값이 'open'일 때만 판매 중(재고 있음)으로 판단합니다."""
+    return str(data.get("event") or "").strip().lower() == "open"
 
 
 def _format_item_price(data: dict, is_wholesale: bool) -> str:
@@ -410,7 +415,8 @@ def search_items(request: Request, q: str = ""):
                     "name": name,
                     "price": formatted_price,
                     "image_url": image_url,
-                    "category": str(data.get("category", ""))
+                    "category": str(data.get("category", "")),
+                    "on_sale": _is_item_on_sale(data)
                 })
             
         logger.info(f"🔍 검색 완료: 키워드 '{q_clean}'로 {len(real_items)}개 상품 매칭됨 (item + item_ato).")
@@ -453,7 +459,8 @@ def get_items_by_category(request: Request, category: str):
                 "image_url": image_url,
                 "category": str(data.get("category", "")),
                 "color": str(data.get("color", "")),
-                "created_at": str(data.get("created_at", "")).strip()
+                "created_at": str(data.get("created_at", "")).strip(),
+                "on_sale": _is_item_on_sale(data)
             })
             
         logger.info(f"✅ Firebase 조회 완료: '{category}' 카테고리의 하단 텍스트형 {len(real_items)}개 아이템 전달.")
@@ -572,7 +579,9 @@ def get_item_detail(request: Request, item_id: str):
             "country": country_val,
             "material": material_val,
             # 🏁 업데이트: code 기반 통일화된 코멘트 출력
-            "desc": final_desc
+            "desc": final_desc,
+            # 판매중 여부 (event == 'open'일 때만 True)
+            "on_sale": _is_item_on_sale(data)
         }
         
     except Exception as e:

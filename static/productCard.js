@@ -47,9 +47,17 @@ function createProductCard(item, cardVersion = 1) {
     itemPrice.className = 'category-item-price fs-s';
     itemPrice.textContent = `₩ ${item.price}`;
 
+    // 판매 준비중(on_sale === false) 상품은 사진과 상품명만 노출하고 가격은 숨깁니다.
+    const isOnSale = item.on_sale !== false;
+    if (!isOnSale) {
+        card.classList.add('is-not-on-sale');
+    }
+
     // 4. 구조 조립 및 반환
     infoWrapper.appendChild(itemName);
-    infoWrapper.appendChild(itemPrice);
+    if (isOnSale) {
+        infoWrapper.appendChild(itemPrice);
+    }
     card.appendChild(imgWrapper);
     card.appendChild(infoWrapper);
 
