@@ -6,7 +6,7 @@
     <title>결제 성공 - 아무래도 안경</title>
     <link rel="icon" href="/static/img/icon.webp" type="image/webp">
     <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
-    <link rel="stylesheet" href="/static/style.css?v=144.0">
+    <link rel="stylesheet" href="/static/style.css?v=145.0">
     <style>
         body {
             background: radial-gradient(circle at top, #162a45, #0a1424);
@@ -22,7 +22,7 @@
             -webkit-backdrop-filter: blur(25px);
             border: 1px solid rgba(255, 255, 255, 0.08);
             padding: 50px 40px;
-            border-radius: 28px;
+            border-radius: 0;
             box-shadow: 0 30px 70px rgba(0, 0, 0, 0.4);
             text-align: center;
             width: 100% !important;
@@ -47,7 +47,7 @@
             height: 72px;
             background: rgba(16, 185, 129, 0.15);
             border: 2px solid rgba(16, 185, 129, 0.4);
-            border-radius: 50%;
+            border-radius: 0;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -82,7 +82,7 @@
         .receipt-card {
             background: rgba(0, 0, 0, 0.2);
             border: 1px dashed rgba(255, 255, 255, 0.15);
-            border-radius: 16px;
+            border-radius: 0;
             padding: 25px;
             margin-bottom: 35px;
             text-align: left;
@@ -191,7 +191,7 @@
             width: 100%;
             padding: 16px;
             border: none;
-            border-radius: 12px;
+            border-radius: 0;
             font-size: 1.05rem;
             font-weight: 700;
             cursor: pointer;
@@ -228,7 +228,7 @@
         .loader-spinner {
             border: 3px solid rgba(255,255,255,0.1);
             border-top: 3px solid #10b981;
-            border-radius: 50%;
+            border-radius: 0;
             width: 30px;
             height: 30px;
             animation: spin 1s linear infinite;
@@ -359,7 +359,7 @@
 
             <div id="receiptContent" style="display: none;">
                 <!-- 가상계좌 정보 카드 -->
-                <div id="vaccountInfoBox" style="display: none; background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 12px; padding: 20px; margin-bottom: 20px; text-align: left;">
+                <div id="vaccountInfoBox" style="display: none; background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 0; padding: 20px; margin-bottom: 20px; text-align: left;">
                     <div style="font-size: 1rem; font-weight: 800; color: #10b981; margin-bottom: 12px; display: flex; align-items: center; gap: 6px;">
                         🏦 입금 대기 안내 (가상계좌)
                     </div>
@@ -503,7 +503,7 @@
             }
         });
     </script>
-<script src="/static/globalWholesale.js?v=144.0"></script>
+<script src="/static/globalWholesale.js?v=145.0"></script>
 <footer class="main-footer">
                 <hr class="footer-divider">
                 <div class="footer-info">

@@ -653,7 +653,7 @@ body {
     padding-bottom: 50%; 
     background-color: #f9f9f9;
     overflow: hidden;
-    border-radius: 8px;
+    border-radius: 0;
 }
 
 .model-single-img-wrap img {
@@ -678,7 +678,7 @@ body {
     align-items: flex-start;
     justify-content: center;
     padding: 2.5rem 2rem;
-    border-radius: 8px;
+    border-radius: 0;
 }
 
 /* 🏁 신규: 해쉬태그 텍스트 스타일 지정 */
@@ -751,7 +751,7 @@ body {
     background-color: #fafafa;
     cursor: pointer;     /* 이미지를 클릭할 수 있음을 표시(손가락) */
     margin-bottom: 1rem;
-    border-radius: 4px;  /* 날카롭지 않게 살짝 둥글림 (선택적) */
+    border-radius: 0;
 }
 
 .item-image {
@@ -826,7 +826,7 @@ body {
 .filter-dropbox.open {
     width: 100%;
     border: none !important;
-    border-radius: 0 !important;
+    border-radius: 0;
     background: transparent !important;
     box-shadow: none !important;
     max-height: none;
@@ -848,7 +848,7 @@ body {
     background: transparent !important;
     border: none !important;
     border-bottom: 2.5px solid var(--color-walnut);
-    border-radius: 0 !important;
+    border-radius: 0;
     cursor: pointer;
     text-align: left;
     box-sizing: border-box;
@@ -938,7 +938,7 @@ body {
 .radio-custom-mark {
     width: 16px;
     height: 16px;
-    border-radius: 50%;
+    border-radius: 0;
     border: 1.5px solid #b8b2a8;
     background: transparent;
     display: inline-flex;
@@ -953,7 +953,7 @@ body {
     content: "";
     width: 8px;
     height: 8px;
-    border-radius: 50%;
+    border-radius: 0;
     background: var(--color-walnut);
     transform: scale(0);
     transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
@@ -996,7 +996,7 @@ body {
     text-align: center;
     background-color: var(--color-bg-white);
     border: 1px solid var(--color-border);
-    border-radius: 20px;
+    border-radius: 0;
     box-shadow: 0 12px 32px rgba(14, 58, 91, 0.04);
     box-sizing: border-box;
 }
@@ -1031,7 +1031,7 @@ body {
     letter-spacing: 1.5px;
     color: var(--color-walnut);
     background-color: rgba(74, 46, 27, 0.08);
-    border-radius: 999px;
+    border-radius: 0;
 }
 
 .ready-page-title {
@@ -1061,7 +1061,7 @@ body {
     padding: 0.75rem 1.5rem;
     font-size: 0.9rem;
     font-weight: 600;
-    border-radius: 999px;
+    border-radius: 0;
     cursor: pointer;
     transition: all 0.2s ease;
     font-family: inherit;
@@ -1524,7 +1524,7 @@ body {
     width: 100%;
     padding-bottom: 100%; /* 1:1 정방형 규격 확정 */
     background-color: #fafafa;
-    border-radius: 4px; /* 모던한 라운딩 옵션 */
+    border-radius: 0;
     overflow: hidden;
 }
 
@@ -1550,7 +1550,7 @@ body {
 .detail-dot {
     width: 12px; /* 기존 8px에서 12px로 사이즈 업 */
     height: 12px; /* 기존 8px에서 12px로 사이즈 업 */
-    border-radius: 50%;
+    border-radius: 0;
     background-color: #ddd;
     border: none;
     transition: background-color 0.3s ease, transform 0.3s ease;
@@ -1602,7 +1602,7 @@ body {
     /* 🏁 핵심 UI: 좌측 세로선 (아무레도 시그니처 딥블루 컬러 + 미세한 배경) */
     border-left: 3px solid var(--color-walnut); 
     background-color: #fafafa;
-    border-radius: 0 4px 4px 0; /* 우측만 아주 살짝 둥글게 */
+    border-radius: 0;
 }
 
 /* ==========================================================
@@ -1995,7 +1995,7 @@ body {
     width: 100%;
     aspect-ratio: 1 / 1;
     overflow: hidden;
-    border-radius: 4px;
+    border-radius: 0;
     background-color: #f5f5f5;
     margin-bottom: 0.8rem;
 }
@@ -2092,7 +2092,7 @@ body {
     font-family: var(--font-primary);
     font-size: 1.0rem;
     border: 1px solid #ddd;
-    border-radius: 4px;
+    border-radius: 0;
     background-color: #fafafa;
     transition: all 0.3s ease;
     outline: none;
@@ -2109,7 +2109,7 @@ body {
 .file-upload-wrapper {
     border: 2px dashed #eee;
     padding: 2.5rem 2rem;
-    border-radius: 8px;
+    border-radius: 0;
     background-color: #fdfdfd;
     display: flex;
     flex-direction: column;
@@ -2128,7 +2128,7 @@ body {
     font-size: 1.0rem;
     font-weight: 700;
     font-family: var(--font-primary);
-    border-radius: 50px;
+    border-radius: 0;
     cursor: pointer;
     transition: all 0.3s ease;
     box-shadow: 0 4px 10px rgba(14, 58, 91, 0.2);
@@ -2171,7 +2171,7 @@ body {
     padding: 8px 14px;
     background-color: var(--color-bg-white);
     border: 1px solid #e5e5e5;
-    border-radius: 999px;
+    border-radius: 0;
     font-size: 0.9rem;
     color: #444;
     box-sizing: border-box;
@@ -2198,7 +2198,7 @@ body {
     margin: 0;
     background-color: #ff4d4d;
     color: var(--color-bg-white) !important;
-    border-radius: 50%;
+    border-radius: 0;
     border: none;
     display: inline-flex;
     justify-content: center;
@@ -2282,7 +2282,7 @@ body {
     height: 22px;
     width: 22px;
     background-color: #eee;
-    border-radius: 4px;
+    border-radius: 0;
 }
 
 .checkbox-container:hover input ~ .checkmark {
@@ -2328,7 +2328,7 @@ body {
     font-size: 1.2rem;
     font-weight: 700;
     font-family: var(--font-primary);
-    border-radius: 4px;
+    border-radius: 0;
     cursor: pointer;
     transition: all 0.3s ease;
     box-shadow: 4px 4px 0px #08243a;
@@ -2413,7 +2413,7 @@ body {
     height: 60px;
     background-color: var(--color-bg-white);
     border: 1px solid #eee;
-    border-radius: 50%; /* 원형 요소 */
+    border-radius: 0;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -2462,7 +2462,7 @@ body {
     display: flex;
     width: 100%;
     background-color: var(--color-bg-white);
-    border-radius: 12px;
+    border-radius: 0;
     overflow: hidden;
     box-shadow: 0 4px 20px rgba(0,0,0,0.03);
     border: 1px solid #f0f0f0;
@@ -2526,7 +2526,7 @@ body {
     background-color: var(--color-bg-primary);
     color: var(--color-text-sub);
     padding: 0.3rem 0.6rem;
-    border-radius: 4px;
+    border-radius: 0;
     font-weight: 500;
 }
 
@@ -2546,7 +2546,7 @@ body {
     text-decoration: none;
     font-size: 0.9rem;
     font-weight: 600;
-    border-radius: 6px;
+    border-radius: 0;
 }
 
 /* 모바일 대응 (가로형 유지가 힘든 경우 세로 전환) */
@@ -2586,7 +2586,7 @@ body {
     gap: 1.5rem;
     padding: 1.5rem;
     background-color: #f9f9f9;
-    border-radius: 12px;
+    border-radius: 0;
     cursor: pointer;
     transition: transform 0.3s ease, box-shadow 0.3s ease;
 }
@@ -2648,7 +2648,7 @@ body {
 .channel-icon {
     width: 60px;
     height: 60px;
-    border-radius: 50%;
+    border-radius: 0;
     background-color: #111;
     color: var(--color-bg-white);
     display: flex;
@@ -2761,7 +2761,7 @@ body {
     -webkit-backdrop-filter: blur(10px);
     border: 1px solid rgba(255, 255, 255, 0.5);
     padding: 2rem;
-    border-radius: 16px;
+    border-radius: 0;
     box-shadow: 0 10px 30px rgba(14, 58, 91, 0.04);
 }
 
@@ -2804,7 +2804,7 @@ body {
     font-size: 0.95rem;
     font-weight: 500;
     border: 1px solid var(--color-border);
-    border-radius: 8px;
+    border-radius: 0;
     background: var(--color-bg-white);
     color: var(--color-text-primary);
     outline: none;
@@ -2861,7 +2861,7 @@ body {
     height: 40px;
     border: 3px solid rgba(14, 58, 91, 0.1);
     border-top: 3px solid var(--color-walnut);
-    border-radius: 50%;
+    border-radius: 0;
     animation: spin 1s linear infinite;
 }
 
@@ -2880,7 +2880,7 @@ body {
 .partner-card {
     background: var(--color-bg-white);
     border: 1px solid var(--color-border);
-    border-radius: 16px;
+    border-radius: 0;
     padding: 2.2rem;
     box-shadow: 0 4px 20px rgba(0, 0, 0, 0.015);
     display: flex;
@@ -2913,7 +2913,7 @@ body {
     color: var(--color-walnut);
     background: rgba(14, 58, 91, 0.06);
     padding: 0.35rem 0.7rem;
-    border-radius: 4px;
+    border-radius: 0;
     letter-spacing: 1px;
     margin-bottom: 1.2rem;
 }
@@ -2984,7 +2984,7 @@ body {
     background-color: rgba(74, 144, 226, 0.08);
     color: #4a90e2;
     padding: 0.15rem 0.4rem;
-    border-radius: 4px;
+    border-radius: 0;
     font-weight: 700;
     display: none; /* PC에서는 기본적으로 숨김 */
 }
@@ -2997,7 +2997,7 @@ body {
     justify-content: center;
     padding: 5rem 2rem;
     background: var(--color-bg-white);
-    border-radius: 16px;
+    border-radius: 0;
     border: 1px dashed var(--color-border);
     text-align: center;
     box-shadow: 0 4px 15px rgba(0, 0, 0, 0.005);
@@ -3027,7 +3027,7 @@ body {
     background: var(--color-walnut);
     color: var(--color-bg-white);
     border: none;
-    border-radius: 8px;
+    border-radius: 0;
     font-size: 0.9rem;
     font-weight: 600;
     cursor: pointer;
@@ -3100,7 +3100,7 @@ body {
     background-color: rgba(139, 94, 60, 0.08);
     color: var(--color-walnut);
     padding: 0.15rem 0.4rem;
-    border-radius: 4px;
+    border-radius: 0;
     font-weight: 700;
     display: none; /* PC에서는 기본적으로 숨김 */
 }
@@ -3160,7 +3160,7 @@ body {
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
     border: 1px solid rgba(14, 58, 91, 0.08);
-    border-radius: 20px;
+    border-radius: 0;
     padding: 15px 25px; /* 내부 여백 조절 */
     box-shadow: 0 10px 30px rgba(14, 58, 91, 0.02);
     transition: all 0.6s cubic-bezier(0.25, 1, 0.5, 1);
@@ -3222,7 +3222,7 @@ body {
     color: var(--color-walnut);
     width: 40px;
     height: 40px;
-    border-radius: 50%;
+    border-radius: 0;
     cursor: pointer;
     z-index: 15;
     font-size: 1.1rem;
@@ -3301,7 +3301,7 @@ body {
     color: var(--color-walnut);
     background: rgba(139, 94, 60, 0.08);
     padding: 2px 6px;
-    border-radius: 4px;
+    border-radius: 0;
 }
 
 @media (max-width: 768px) {
@@ -3989,7 +3989,7 @@ body.main-body {
     height: 52px !important;
     background: var(--color-bg-white) !important;
     border: 1px solid var(--color-border) !important;
-    border-radius: 30px !important;
+    border-radius: 0;
     box-shadow: 0 8px 30px rgba(0,0,0,0.06) !important;
     z-index: 10001 !important;
     display: flex !important;
@@ -4120,7 +4120,7 @@ body.main-body {
     background: var(--color-walnut) !important;
     color: var(--color-bg-white) !important;
     border: none !important;
-    border-radius: 4px !important;
+    border-radius: 0;
     padding: 8px 16px !important;
     font-size: 0.95rem !important;
     font-weight: 700 !important;
@@ -4143,7 +4143,7 @@ body.main-body {
     justify-content: center;
     gap: 40px;
     background: #fafafa;
-    border-radius: 12px;
+    border-radius: 0;
     border: 1px solid #f0f0f0;
 }
 
@@ -4161,7 +4161,7 @@ body.main-body {
     max-width: 100%;
     aspect-ratio: 1 / 1 !important;
     object-fit: cover !important;
-    border-radius: 8px;
+    border-radius: 0;
     border: 1px solid var(--color-border);
     display: block;
 }
@@ -4346,7 +4346,7 @@ body.main-body {
 
 .antioch-collection-card .series-img-wrapper {
     aspect-ratio: 4 / 5 !important;
-    border-radius: 12px !important;
+    border-radius: 0;
     overflow: hidden !important;
     box-shadow: 0 4px 10px rgba(0, 0, 0, 0.03) !important;
 }
@@ -4412,7 +4412,7 @@ body.main-body {
     width: 100% !important;
     max-width: 1100px !important; /* PC 12그리드 중 10그리드 비례 폭 */
     background-color: transparent !important;
-    border-radius: 0 !important;
+    border-radius: 0;
     padding: 0 !important;
     box-shadow: none !important;
     border: none !important;
@@ -4434,7 +4434,7 @@ body.main-body {
     height: 4px !important;
     background-color: var(--color-walnut-hover) !important; /* 딥 월넛 마우스 호버 색상 */
     margin: 20px auto 60px auto !important; /* 아래 여백 20px 추가 (기존 40px -> 60px) */
-    border-radius: 2px !important;
+    border-radius: 0;
 }
 
 .antioch-story-grid {
@@ -4459,7 +4459,7 @@ body.main-body {
 .antioch-story-img-guide {
     width: 100% !important;
     aspect-ratio: 4 / 3 !important;
-    border-radius: 12px !important;
+    border-radius: 0;
     overflow: hidden !important;
     border: none !important;
     background-color: transparent !important;
@@ -4516,7 +4516,7 @@ body.main-body {
     background-color: #E2E2E2 !important; /* 연한 회색 4px 굵기 */
     align-self: stretch;
     margin: 5px 10px !important;
-    border-radius: 2px !important;
+    border-radius: 0;
     transition: opacity 0.5s ease !important;
 }
 
@@ -4892,7 +4892,7 @@ body.main-body {
         var(--color-bg-white, var(--color-bg-white)) 100%
     ) !important;
     color: var(--color-text-primary, var(--color-text-primary)) !important;
-    border-radius: 16px !important;
+    border-radius: 0;
     border: 1px solid var(--color-border, var(--color-border)) !important;
     box-shadow: 0 20px 50px rgba(0, 0, 0, 0.22) !important;
     padding: 44px 28px 28px 28px !important;
@@ -4947,7 +4947,7 @@ body.main-body {
     background-color: var(--color-walnut, var(--color-walnut)) !important;
     color: var(--color-bg-white) !important;
     border: 1.5px solid var(--color-walnut, var(--color-walnut)) !important;
-    border-radius: 10px !important;
+    border-radius: 0;
     font-size: 0.98rem !important;
     font-weight: 700 !important;
     cursor: pointer !important;
@@ -4972,7 +4972,7 @@ body.main-body {
     background-color: transparent !important;
     color: var(--color-walnut, var(--color-walnut)) !important;
     border: 1.5px solid var(--color-walnut, var(--color-walnut)) !important;
-    border-radius: 10px !important;
+    border-radius: 0;
     font-size: 0.98rem !important;
     font-weight: 700 !important;
     cursor: pointer !important;
@@ -5153,4 +5153,16 @@ body.main-body {
 
 .nav-links li .mobile-top-link.active {
     color: var(--color-walnut) !important;
+}
+
+/* ==========================================================================
+   📐 각진 모서리 정책
+   - 상단 메뉴바(.main-header)를 제외한 모든 UI 컨테이너·팝업·버튼의 둥근 모서리 제거
+   - 인라인 스타일·JS 동적 삽입 요소까지 확실히 각지게 유지하기 위한 안전장치
+     (헤더/햄버거 버튼의 기존 border-radius !important 규칙은 선택자 우선순위로 유지됨)
+   ========================================================================== */
+*,
+*::before,
+*::after {
+    border-radius: 0 !important;
 }

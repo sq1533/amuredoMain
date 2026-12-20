@@ -10,7 +10,7 @@
     
     <!-- Pretendard 메인 폰트 & 전역 style 연결 -->
     <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
-    <link rel="stylesheet" href="/static/style.css?v=144.0">
+    <link rel="stylesheet" href="/static/style.css?v=145.0">
 
     <!-- 다날 결제 SDK 및 다음 주소검색 API -->
     <script src="https://t1.kakaocdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js"></script>
@@ -41,7 +41,7 @@
         .checkout-card {
             background: #fff;
             border: 1px solid #eaeaea;
-            border-radius: 16px;
+            border-radius: 0;
             box-shadow: 0 10px 30px rgba(14, 58, 91, 0.03);
             padding: 30px;
             margin-bottom: 30px;
@@ -62,7 +62,7 @@
         .order-summary-board {
             background: #fdfdfd;
             border: 1px solid #eee;
-            border-radius: 12px;
+            border-radius: 0;
             padding: 20px;
             margin-bottom: 30px;
             font-size: var(--fs-m);
@@ -89,7 +89,7 @@
             gap: 15px;
             background: #fff;
             border: 1px solid #eee;
-            border-radius: 12px;
+            border-radius: 0;
             padding: 15px 20px;
             box-sizing: border-box;
             transition: all 0.2s ease;
@@ -114,7 +114,7 @@
             width: 60px;
             height: 60px;
             object-fit: cover;
-            border-radius: 8px;
+            border-radius: 0;
             border: 1px solid #eee;
             background: #fafafa;
             flex-shrink: 0;
@@ -136,7 +136,7 @@
             color: #4A2E1B;
             background: #eef7fe;
             padding: 2px 6px;
-            border-radius: 4px;
+            border-radius: 0;
             align-self: flex-start;
         }
         .item-price {
@@ -162,7 +162,7 @@
         .price-summary-panel {
             background: #f8fbfe;
             border: 1px solid #dce8f2;
-            border-radius: 12px;
+            border-radius: 0;
             padding: 22px 25px;
             margin-bottom: 35px;
             display: flex;
@@ -205,7 +205,7 @@
             background: #4A2E1B;
             color: #fff;
             border: none;
-            border-radius: 12px;
+            border-radius: 0;
             font-size: var(--fs-m);
             font-weight: 800;
             cursor: pointer;
@@ -235,7 +235,7 @@
             height: 45px;
             border: 5px solid #eaeaea;
             border-top: 5px solid #4A2E1B;
-            border-radius: 50%;
+            border-radius: 0;
             animation: spin 1s linear infinite;
             margin: 0 auto 20px auto;
         }
@@ -309,7 +309,7 @@
             padding: 20px 15px;
             background: transparent;
             border: none;
-            border-radius: 12px;
+            border-radius: 0;
             transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
         }
         .pay-method-label input[type="radio"]:checked + .pay-method-card {
@@ -464,29 +464,29 @@
                 <!-- 배송 정보 입력 -->
                 <div id="deliveryInfoSection" style="display: block; margin-bottom: 30px;">
                     <div class="section-title">배송 정보 입력</div>
-                    <div style="background: #fdfdfd; border: 1px solid #eee; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 15px; box-sizing: border-box;">
+                    <div style="background: #fdfdfd; border: 1px solid #eee; border-radius: 0; padding: 20px; display: flex; flex-direction: column; gap: 15px; box-sizing: border-box;">
                         <div style="display: flex; flex-direction: column; gap: 6px; box-sizing: border-box;">
                             <label style="font-weight: 700; color: #555; font-size: 0.95rem;">수령인 성함</label>
-                            <input type="text" id="deliveryName" style="padding: 12px; border: 1px solid #ddd; border-radius: 8px; font-size: var(--fs-m); background: #f9f9f9; color: #666; width: 100%; box-sizing: border-box;" readonly>
+                            <input type="text" id="deliveryName" style="padding: 12px; border: 1px solid #ddd; border-radius: 0; font-size: var(--fs-m); background: #f9f9f9; color: #666; width: 100%; box-sizing: border-box;" readonly>
                         </div>
                         <div style="display: flex; flex-direction: column; gap: 6px; box-sizing: border-box;">
                             <label style="font-weight: 700; color: #555; font-size: 0.95rem;">이메일 주소</label>
-                            <input type="email" id="deliveryEmail" style="padding: 12px; border: 1px solid #ddd; border-radius: 8px; font-size: var(--fs-m); background: #f9f9f9; color: #666; width: 100%; box-sizing: border-box;" readonly>
+                            <input type="email" id="deliveryEmail" style="padding: 12px; border: 1px solid #ddd; border-radius: 0; font-size: var(--fs-m); background: #f9f9f9; color: #666; width: 100%; box-sizing: border-box;" readonly>
                         </div>
                         <div style="display: flex; flex-direction: column; gap: 6px; box-sizing: border-box;">
                             <label style="font-weight: 700; color: #555; font-size: 0.95rem;">연락처 (필수)</label>
-                            <input type="tel" id="deliveryPhone" placeholder="숫자만 입력해 주세요. (예: 01012345678)" style="padding: 12px; border: 1px solid #ddd; border-radius: 8px; font-size: var(--fs-m); outline: none; transition: border 0.2s; width: 100%; box-sizing: border-box;" onfocus="this.style.borderColor='#4A2E1B'" onblur="this.style.borderColor='#ddd'">
+                            <input type="tel" id="deliveryPhone" placeholder="숫자만 입력해 주세요. (예: 01012345678)" style="padding: 12px; border: 1px solid #ddd; border-radius: 0; font-size: var(--fs-m); outline: none; transition: border 0.2s; width: 100%; box-sizing: border-box;" onfocus="this.style.borderColor='#4A2E1B'" onblur="this.style.borderColor='#ddd'">
                         </div>
                         <div style="display: flex; flex-direction: column; gap: 6px; box-sizing: border-box;">
                             <label style="font-weight: 700; color: #555; font-size: 0.95rem;">기본 주소 (필수)</label>
                             <div style="display: flex; flex-direction: column; gap: 8px; width: 100%;">
-                                <input type="text" id="deliveryAddress" placeholder="주소 검색을 클릭해 주세요." style="padding: 12px; border: 1px solid #ddd; border-radius: 8px; font-size: var(--fs-m); outline: none; background: #f9f9f9; color: #666; width: 100%; box-sizing: border-box;" readonly>
-                                <button type="button" id="btnSearchAddress" style="padding: 12px; border: 1px solid #4A2E1B; background: #4A2E1B; color: #fff; border-radius: 8px; font-weight: 700; cursor: pointer; transition: background 0.2s; font-size: 0.95rem; width: 100%; text-align: center; box-sizing: border-box;">주소 검색</button>
+                                <input type="text" id="deliveryAddress" placeholder="주소 검색을 클릭해 주세요." style="padding: 12px; border: 1px solid #ddd; border-radius: 0; font-size: var(--fs-m); outline: none; background: #f9f9f9; color: #666; width: 100%; box-sizing: border-box;" readonly>
+                                <button type="button" id="btnSearchAddress" style="padding: 12px; border: 1px solid #4A2E1B; background: #4A2E1B; color: #fff; border-radius: 0; font-weight: 700; cursor: pointer; transition: background 0.2s; font-size: 0.95rem; width: 100%; text-align: center; box-sizing: border-box;">주소 검색</button>
                             </div>
                         </div>
                         <div style="display: flex; flex-direction: column; gap: 6px; box-sizing: border-box;">
                             <label style="font-weight: 700; color: #555; font-size: 0.95rem;">상세 주소 (필수)</label>
-                            <input type="text" id="detailAddress" placeholder="상세 주소를 입력해 주세요." style="padding: 12px; border: 1px solid #ddd; border-radius: 8px; font-size: var(--fs-m); outline: none; transition: border 0.2s; width: 100%; box-sizing: border-box;" onfocus="this.style.borderColor='#4A2E1B'" onblur="this.style.borderColor='#ddd'">
+                            <input type="text" id="detailAddress" placeholder="상세 주소를 입력해 주세요." style="padding: 12px; border: 1px solid #ddd; border-radius: 0; font-size: var(--fs-m); outline: none; transition: border 0.2s; width: 100%; box-sizing: border-box;" onfocus="this.style.borderColor='#4A2E1B'" onblur="this.style.borderColor='#ddd'">
                         </div>
                     </div>
                 </div>
@@ -878,7 +878,7 @@
             }
         });
     </script>
-    <script src="/static/globalWholesale.js?v=144.0"></script>
+    <script src="/static/globalWholesale.js?v=145.0"></script>
 <footer class="main-footer">
                 <hr class="footer-divider">
                 <div class="footer-info">
