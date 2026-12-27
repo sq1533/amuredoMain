@@ -6,7 +6,7 @@
     <title>도매 파트너 장바구니 - 아무래도 안경</title>
     <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
     <link rel="icon" href="/static/img/icon.webp" type="image/webp">
-    <link rel="stylesheet" href="/static/style.css?v=151.0">
+    <link rel="stylesheet" href="/static/style.css?v=153.0">
     <style>
         .cart-container {
             width: 100% !important;
@@ -383,18 +383,12 @@
 
             // 1. 쿠키에서 장바구니 데이터 불러오기
             function getCart() {
-                const match = document.cookie.match(new RegExp('(^| )wholesale_cart=([^;]+)'));
-                if (match) {
-                    try {
-                        return JSON.parse(decodeURIComponent(match[2]));
-                    } catch(e) { return []; }
-                }
-                return [];
+                return window.getCartCookie("wholesale_cart");
             }
 
             // 2. 쿠키에 장바구니 데이터 저장 및 즉시 RTDB 동기화
             function saveCart(cart) {
-                document.cookie = `wholesale_cart=${encodeURIComponent(JSON.stringify(cart))}; path=/; max-age=2592000`;
+                window.setCartCookie("wholesale_cart", cart);
 
                 // 🏁 퀵 메뉴 장바구니 수량 배지 즉각 갱신
                 if (window.updateGlobalCartBadge) {
@@ -558,7 +552,7 @@
                         const itemName = cart[idx].name;
 
                         // [신규] 커스텀 삭제 확인 팝업 호출
-                        showDeleteModal(itemName, () => {
+                        window.showCartDeleteModal(itemName, () => {
                             cart.splice(idx, 1);
                             saveCart(cart);
                             renderCart();
@@ -567,16 +561,6 @@
                 });
             }
 
-            // 🏁 장바구니 상품 삭제 커스텀 모달 로직
-            function showDeleteModal(itemName, onConfirm) {
-                window.showAmuredoConfirm({
-                    title: "상품을 삭제할까요?",
-                    message: `장바구니에서 [${itemName}] 상품을 정말로 삭제하시겠습니까?`,
-                    keepText: "취소",
-                    leaveText: "삭제",
-                    onLeave: onConfirm
-                });
-            }
 
             // 개별 아이템 수량 업데이트 및 실시간 동기화
             function updateItemQuantity(idx, newQty, cart) {
@@ -605,7 +589,7 @@
             });
         });
     </script>
-<script src="/static/globalWholesale.js?v=151.0"></script>
+<script src="/static/globalWholesale.js?v=153.0"></script>
 <footer class="main-footer">
                 <hr class="footer-divider">
                 <div class="footer-info">

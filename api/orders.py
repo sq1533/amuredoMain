@@ -20,6 +20,7 @@ from api.payment_common import (
     _compute_wholesale_order,
     _get_items_map_from_any_col,
     _resolve_order_amount,
+    build_order_claim_notification,
     confirm_danal_payment,
     get_base_url,
     kakaopay_approve,
@@ -168,15 +169,14 @@ async def _handle_ws_order_claim(request: Request, background_tasks: BackgroundT
             return JSONResponse(status_code=404, content={"status": "error", "message": "주문을 찾을 수 없습니다."})
 
         customer = order_data.get("customer", {})
-        message = (
-            f"<b>{icon} 도매 주문 {action_label} 요청 알림</b>\n\n"
-            f"<b>주문번호:</b> {order_id}\n"
-            f"<b>주문명:</b> {order_data.get('orderName')}\n"
-            f"<b>금액:</b> ₩{order_data.get('amount'):,}\n\n"
-            f"<b>[{action_label} 요청 고객 정보]</b>\n"
-            f"<b>성함:</b> {customer.get('name')}\n"
-            f"<b>연락처:</b> {customer.get('phone')}\n"
-            f"<b>이메일:</b> {customer.get('email')}\n"
+        message = build_order_claim_notification(
+            "도매",
+            action_label,
+            icon,
+            order_id,
+            order_data.get("amount"),
+            customer,
+            order_name=order_data.get("orderName"),
         )
         background_tasks.add_task(send_telegram_message, CANCEL_CHAT_ID, message)
         await run_in_threadpool(ref.update, {"status": f"{action_label} 요청 완료"})
@@ -362,175 +362,111 @@ async def wholesale_success_post(
     return await process_wholesale_success(request, background_tasks, orderId, orderNo, pg_token, code, message, transactionId, method, amount)
 
 # -------------------------------------------------------------
-# 🏁 카카오페이 API 엔드포인트
+# 🏁 간편결제(카카오페이 / 토스페이) 준비·실패 공통 처리
 # -------------------------------------------------------------
+_EASY_PAY_LABELS = {"kakaopay": "카카오페이", "tosspay": "토스페이"}
+
+
+async def _prepare_easy_pay(request: Request, provider: str):
+    """간편결제 결제 준비: 서버 계산 금액으로 PG 결제창을 생성하고 임시 세션을 보존합니다."""
+    label = _EASY_PAY_LABELS[provider]
+    email = request.session.get("user_id")
+    if not email:
+        return JSONResponse(status_code=403, content={"status": "error", "message": "로그인이 필요합니다."})
+
+    try:
+        body = await request.json()
+        order_id = body.get("orderId")
+        order_name = body.get("orderName")
+
+        if not order_id or not order_name:
+            return JSONResponse(status_code=400, content={"status": "error", "message": "필수 결제 요청 정보가 누락되었습니다."})
+
+        # 결제 금액은 가주문에 저장된 서버 계산값만 사용합니다. (클라이언트 전송 금액 무시)
+        amount, amount_error = await run_in_threadpool(_resolve_order_amount, email, order_id)
+        if amount is None:
+            return JSONResponse(status_code=400, content={"status": "error", "message": amount_error})
+
+        # 주문 성격 구분 (GORD 시작 = 일반 온라인 주문)
+        order_type = "general" if order_id.startswith("GORD") else "wholesale"
+        success_path = "/api/payment/general_order_success" if order_type == "general" else "/api/payment/wholesale_success"
+
+        base_url = get_base_url(request)
+        amount_int = int(amount)
+
+        if provider == "kakaopay":
+            url = "https://open-api.kakaopay.com/online/v1/payment/ready"
+            headers = {
+                "Authorization": f"SECRET_KEY {KAKAOPAY_SECRET_KEY}",
+                "Content-Type": "application/json",
+            }
+            payload = {
+                "cid": KAKAOPAY_CID,
+                "partner_order_id": order_id,
+                "partner_user_id": order_id,
+                "item_name": order_name,
+                "quantity": 1,
+                "total_amount": amount_int,
+                "tax_free_amount": 0,
+                "approval_url": f"{base_url}{success_path}?orderNo={order_id}",
+                "cancel_url": f"{base_url}/api/payment/fail?orderNo={order_id}&status=cancel",
+                "fail_url": f"{base_url}/api/payment/fail?orderNo={order_id}&status=fail",
+            }
+            temp_key, redirect_key = "tid", "next_redirect_pc_url"
+        else:
+            url = "https://pay.toss.im/api/v2/payments"
+            headers = {"Content-Type": "application/json"}
+            payload = {
+                "orderNo": order_id,
+                "amount": amount_int,
+                "amountTaxFree": 0,
+                "productDesc": order_name,
+                "apiKey": TOSSPAY_API_KEY,
+                "retUrl": f"{base_url}{success_path}?orderNo={order_id}",
+                "retCancelUrl": f"{base_url}/api/payment/fail?orderNo={order_id}&status=cancel",
+                "autoExecute": False,
+            }
+            temp_key, redirect_key = "payToken", "checkoutPage"
+
+        response = await run_in_threadpool(requests.post, url, headers=headers, json=payload, timeout=10)
+        res_json = response.json()
+
+        if response.status_code == 200 and (provider == "kakaopay" or res_json.get("code") == 0):
+            # 가주문 임시 세션 및 PG 토큰 보존 (스레드풀 비동기 위임)
+            ref = rtdb.reference(f"payment_temp/{order_id}")
+            await run_in_threadpool(ref.set, {
+                temp_key: res_json.get(temp_key),
+                "amount": amount_int,
+                "email": email,
+                "type": order_type,
+                "createdAt": datetime.now().isoformat(),
+            })
+            return {"status": "success", "redirectUrl": res_json.get(redirect_key)}
+
+        logger.error(f"🔥 {label} 준비 API 실패: {response.text}")
+        return JSONResponse(status_code=400, content={"status": "error", "message": res_json.get("msg", f"{label} 준비 실패")})
+
+    except Exception as e:
+        logger.error(f"🔥 {label} 준비 예외 발생: {e}")
+        return JSONResponse(status_code=500, content={"status": "error", "message": "요청을 처리하는 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요."})
+
+
 @router.post("/kakaopay_ready")
 async def kakaopay_ready(request: Request):
-    """
-    카카오페이 결제 준비 (Token 발급 및 결제창 URL 획득)
-    """
-    email = request.session.get("user_id")
-    if not email:
-        return JSONResponse(status_code=403, content={"status": "error", "message": "로그인이 필요합니다."})
+    """카카오페이 결제 준비 (Token 발급 및 결제창 URL 획득)"""
+    return await _prepare_easy_pay(request, "kakaopay")
 
-    try:
-        body = await request.json()
-        order_id = body.get("orderId")
-        order_name = body.get("orderName")
 
-        if not order_id or not order_name:
-            return JSONResponse(status_code=400, content={"status": "error", "message": "필수 결제 요청 정보가 누락되었습니다."})
-
-        # 결제 금액은 가주문에 저장된 서버 계산값만 사용합니다. (클라이언트 전송 금액 무시)
-        amount, amount_error = await run_in_threadpool(_resolve_order_amount, email, order_id)
-        if amount is None:
-            return JSONResponse(status_code=400, content={"status": "error", "message": amount_error})
-
-        # 주문 성격 구분 (BKORD 시작 = 피팅 주문)
-        order_type = "general" if order_id.startswith("GORD") else "wholesale"
-
-        url = "https://open-api.kakaopay.com/online/v1/payment/ready"
-        headers = {
-            "Authorization": f"SECRET_KEY {KAKAOPAY_SECRET_KEY}",
-            "Content-Type": "application/json"
-        }
-
-        base_url = get_base_url(request)
-        if order_type == "general":
-            approval_url = f"{base_url}/api/payment/general_order_success?orderNo={order_id}"
-        else:
-            approval_url = f"{base_url}/api/payment/wholesale_success?orderNo={order_id}"
-
-        cancel_url = f"{base_url}/api/payment/fail?orderNo={order_id}&status=cancel"
-        fail_url = f"{base_url}/api/payment/fail?orderNo={order_id}&status=fail"
-
-        payload = {
-            "cid": KAKAOPAY_CID,
-            "partner_order_id": order_id,
-            "partner_user_id": order_id,
-            "item_name": order_name,
-            "quantity": 1,
-            "total_amount": int(amount),
-            "tax_free_amount": 0,
-            "approval_url": approval_url,
-            "cancel_url": cancel_url,
-            "fail_url": fail_url
-        }
-
-        response = await run_in_threadpool(requests.post, url, headers=headers, json=payload, timeout=10)
-        res_json = response.json()
-
-        if response.status_code == 200:
-            tid = res_json.get("tid")
-            redirect_url = res_json.get("next_redirect_pc_url") # PC 기준
-
-            # 가주문 임시 세션 및 tid 보존 (스레드풀 비동기 위임)
-            ref = rtdb.reference(f"payment_temp/{order_id}")
-            await run_in_threadpool(ref.set, {
-                "tid": tid,
-                "amount": int(amount),
-                "email": email,
-                "type": order_type,
-                "createdAt": datetime.now().isoformat()
-            })
-
-            return {"status": "success", "redirectUrl": redirect_url}
-        else:
-            logger.error(f"🔥 카카오페이 준비 API 실패: {response.text}")
-            return JSONResponse(status_code=400, content={"status": "error", "message": res_json.get("msg", "카카오페이 준비 실패")})
-
-    except Exception as e:
-        logger.error(f"🔥 카카오페이 준비 예외 발생: {e}")
-        return JSONResponse(status_code=500, content={"status": "error", "message": "요청을 처리하는 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요."})
-
-@router.get("/kakaopay_fail")
-async def kakaopay_fail(request: Request, orderNo: str, status: str):
-    """
-    카카오페이 결제 취소 / 실패 콜백
-    """
-    msg = "결제가 사용자에 의해 취소되었습니다." if status == "cancel" else "결제 승인 전 단계에서 처리에 실패했습니다."
-    return await process_payment_fail(request, code=status, message=msg, orderId=orderNo)
-
-# -------------------------------------------------------------
-# 🏁 토스페이 API 엔드포인트 (Toss Pay V2 간편결제)
-# -------------------------------------------------------------
 @router.post("/tosspay_ready")
 async def tosspay_ready(request: Request):
-    """
-    토스페이 결제 준비
-    """
-    email = request.session.get("user_id")
-    if not email:
-        return JSONResponse(status_code=403, content={"status": "error", "message": "로그인이 필요합니다."})
+    """토스페이 결제 준비 (Toss Pay V2 간편결제)"""
+    return await _prepare_easy_pay(request, "tosspay")
 
-    try:
-        body = await request.json()
-        order_id = body.get("orderId")
-        order_name = body.get("orderName")
 
-        if not order_id or not order_name:
-            return JSONResponse(status_code=400, content={"status": "error", "message": "필수 결제 요청 정보가 누락되었습니다."})
-
-        # 결제 금액은 가주문에 저장된 서버 계산값만 사용합니다. (클라이언트 전송 금액 무시)
-        amount, amount_error = await run_in_threadpool(_resolve_order_amount, email, order_id)
-        if amount is None:
-            return JSONResponse(status_code=400, content={"status": "error", "message": amount_error})
-
-        order_type = "general" if order_id.startswith("GORD") else "wholesale"
-
-        url = "https://pay.toss.im/api/v2/payments"
-        headers = {"Content-Type": "application/json"}
-
-        base_url = get_base_url(request)
-        if order_type == "general":
-            ret_url = f"{base_url}/api/payment/general_order_success?orderNo={order_id}"
-        else:
-            ret_url = f"{base_url}/api/payment/wholesale_success?orderNo={order_id}"
-
-        ret_cancel_url = f"{base_url}/api/payment/fail?orderNo={order_id}&status=cancel"
-
-        payload = {
-            "orderNo": order_id,
-            "amount": int(amount),
-            "amountTaxFree": 0,
-            "productDesc": order_name,
-            "apiKey": TOSSPAY_API_KEY,
-            "retUrl": ret_url,
-            "retCancelUrl": ret_cancel_url,
-            "autoExecute": False
-        }
-
-        response = await run_in_threadpool(requests.post, url, headers=headers, json=payload, timeout=10)
-        res_json = response.json()
-
-        if response.status_code == 200 and res_json.get("code") == 0:
-            pay_token = res_json.get("payToken")
-            redirect_url = res_json.get("checkoutPage")
-
-            # 가주문 임시 세션 및 payToken 보존 (스레드풀 비동기 위임)
-            ref = rtdb.reference(f"payment_temp/{order_id}")
-            await run_in_threadpool(ref.set, {
-                "payToken": pay_token,
-                "amount": int(amount),
-                "email": email,
-                "type": order_type,
-                "createdAt": datetime.now().isoformat()
-            })
-
-            return {"status": "success", "redirectUrl": redirect_url}
-        else:
-            logger.error(f"🔥 토스페이 준비 API 실패: {response.text}")
-            return JSONResponse(status_code=400, content={"status": "error", "message": res_json.get("msg", "토스페이 준비 실패")})
-
-    except Exception as e:
-        logger.error(f"🔥 토스페이 준비 예외 발생: {e}")
-        return JSONResponse(status_code=500, content={"status": "error", "message": "요청을 처리하는 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요."})
-
+@router.get("/kakaopay_fail")
 @router.get("/tosspay_fail")
-async def tosspay_fail(request: Request, orderNo: str, status: str):
-    """
-    토스페이 결제 취소 / 실패 콜백
-    """
+async def easy_pay_fail(request: Request, orderNo: str, status: str):
+    """간편결제 취소 / 실패 콜백"""
     msg = "결제가 사용자에 의해 취소되었습니다." if status == "cancel" else "결제 승인 전 단계에서 처리에 실패했습니다."
     return await process_payment_fail(request, code=status, message=msg, orderId=orderNo)
 

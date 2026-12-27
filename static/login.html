@@ -9,7 +9,7 @@
     <link rel="icon" href="/static/img/icon.webp" type="image/webp">
     <!-- 전역 메인 폰트: 프리텐다드(Pretendard) 연결 -->
     <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
-    <link rel="stylesheet" href="/static/style.css?v=151.0">
+    <link rel="stylesheet" href="/static/style.css?v=153.0">
     <style>
 /* Global Grid based Login/Register */
 
@@ -420,29 +420,23 @@
                 }
             }
 
-            // 1. 공통 모달 함수 (전역 팝업 엔진 연동)
-            function showModal(type, title, message, callback) {
-                const cleanMsg = String(message || "").replace(/<br\s*\/?>/gi, "\n");
-                window.showAmuredoAlert(cleanMsg, title, callback);
-            }
-
             // [🏁 소셜 로그인 콜백 예외 상황 처리]
             const urlParams = new URLSearchParams(window.location.search);
             const errParam = urlParams.get('error');
             if (errParam === 'agreement_required') {
-                showModal('error', '약관 동의 필요', '소셜 가입을 위해 약관 동의가 필요합니다.<br>회원가입 페이지로 이동합니다.', () => {
+                showAmuredoMessageModal('error', '약관 동의 필요', '소셜 가입을 위해 약관 동의가 필요합니다.<br>회원가입 페이지로 이동합니다.', () => {
                     location.href = "/register";
                 });
             } else if (errParam === 'cancel') {
-                showModal('error', '로그인 취소', '소셜 로그인이 취소되었습니다.');
+                showAmuredoMessageModal('error', '로그인 취소', '소셜 로그인이 취소되었습니다.');
             } else if (errParam === 'under_14') {
-                showModal('error', '가입 제한', '만 14세 미만은 가입이 제한됩니다.');
+                showAmuredoMessageModal('error', '가입 제한', '만 14세 미만은 가입이 제한됩니다.');
             } else if (errParam === 'system_error') {
-                showModal('error', '시스템 오류', '일시적인 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.');
+                showAmuredoMessageModal('error', '시스템 오류', '일시적인 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.');
             } else if (errParam === 'state_mismatch') {
-                showModal('error', '로그인 실패', '보안 검증에 실패하여 로그인을 중단했습니다.<br>번거롭지만 다시 시도해 주세요.');
+                showAmuredoMessageModal('error', '로그인 실패', '보안 검증에 실패하여 로그인을 중단했습니다.<br>번거롭지만 다시 시도해 주세요.');
             } else if (errParam) {
-                showModal('error', '로그인 실패', '소셜 로그인 처리 중 문제가 발생했습니다.<br>잠시 후 다시 시도해 주세요.');
+                showAmuredoMessageModal('error', '로그인 실패', '소셜 로그인 처리 중 문제가 발생했습니다.<br>잠시 후 다시 시도해 주세요.');
             }
 
             // 3. 로그인 패널 일반/도매 전환 애니메이션
@@ -540,15 +534,15 @@
                         if (result.status === "success") {
                             // 이전 방문 페이지 기록이 있으면 로그인 성공 후 거기로 리다이렉트
                             const redirectTo = sessionStorage.getItem("login_redirect_to") || "/antioch";
-                            showModal('success', '로그인 성공', result.message, () => {
+                            showAmuredoMessageModal('success', '로그인 성공', result.message, () => {
                                 sessionStorage.removeItem("login_redirect_to");
                                 location.href = redirectTo;
                             });
                         } else {
-                            showModal('error', '로그인 실패', result.message);
+                            showAmuredoMessageModal('error', '로그인 실패', result.message);
                         }
                     } catch (error) {
-                        showModal('error', '시스템 에러', '알 수 없는 오류가 발생했습니다.');
+                        showAmuredoMessageModal('error', '시스템 에러', '알 수 없는 오류가 발생했습니다.');
                     } finally {
                         submitBtn.disabled = false;
                         submitBtn.innerText = originalText;
@@ -583,7 +577,7 @@
             }
         });
     </script>
-    <script src="/static/globalWholesale.js?v=151.0"></script>
+    <script src="/static/globalWholesale.js?v=153.0"></script>
 <footer class="main-footer">
                 <hr class="footer-divider">
                 <div class="footer-info">

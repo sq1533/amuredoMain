@@ -9,7 +9,7 @@
     <link rel="icon" href="/static/img/icon.webp" type="image/webp">
     <!-- 전역 메인 폰트: 프리텐다드(Pretendard) 연결 -->
     <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
-    <link rel="stylesheet" href="/static/style.css?v=151.0">
+    <link rel="stylesheet" href="/static/style.css?v=153.0">
     <style>
 /* Global Grid based Register — 로그인 페이지와 동일한 그리드 */
 
@@ -425,12 +425,6 @@
                 }
             }
 
-            // 1. 공통 모달 함수 (전역 팝업 엔진 연동)
-            function showModal(type, title, message, callback) {
-                const cleanMsg = String(message || "").replace(/<br\s*\/?>/gi, "\n");
-                window.showAmuredoAlert(cleanMsg, title, callback);
-            }
-
             // 4. 회원가입 패널 일반/도매 전환 애니메이션
             const registerTabCustomer = document.getElementById("registerTabCustomer");
             const registerTabWholesale = document.getElementById("registerTabWholesale");
@@ -529,7 +523,7 @@
 
             function checkAgreement() {
                 if (registerAgreeTerms && registerAgreePrivacy && (!registerAgreeTerms.checked || !registerAgreePrivacy.checked)) {
-                    showModal('error', '필수 동의 필요', '이용약관 및 개인정보 처리방침에 모두 동의해 주세요.');
+                    showAmuredoMessageModal('error', '필수 동의 필요', '이용약관 및 개인정보 처리방침에 모두 동의해 주세요.');
                     return false;
                 }
                 return true;
@@ -613,14 +607,14 @@
             if(registerForm) {
                 registerForm.addEventListener("submit", async (e) => {
                     e.preventDefault();
-                    if (!checkPasswordRules()) { showModal('error', '형식 입력 오류', '비밀번호 규칙을 확인해 주세요.'); registerPassword.focus(); return; }
-                    if (!checkPasswordMatch()) { showModal('error', '형식 입력 오류', '비밀번호가 일치하지 않습니다.'); registerPasswordConfirm.focus(); return; }
+                    if (!checkPasswordRules()) { showAmuredoMessageModal('error', '형식 입력 오류', '비밀번호 규칙을 확인해 주세요.'); registerPassword.focus(); return; }
+                    if (!checkPasswordMatch()) { showAmuredoMessageModal('error', '형식 입력 오류', '비밀번호가 일치하지 않습니다.'); registerPasswordConfirm.focus(); return; }
 
                     if(registerSubmitBtn) { registerSubmitBtn.disabled = true; registerSubmitBtn.innerText = "요청 중.."; }
                     const formData = new FormData(registerForm);
                     const rawBizNum = formData.get("business_number") ? formData.get("business_number").replace(/-/g, '') : '';
                     if (rawBizNum.length !== 10) {
-                        showModal('error', '입력 규격 확인', '사업자 등록 번호 10자리를 정확히 입력해 주세요.');
+                        showAmuredoMessageModal('error', '입력 규격 확인', '사업자 등록 번호 10자리를 정확히 입력해 주세요.');
                         if(registerSubmitBtn) { registerSubmitBtn.disabled = false; registerSubmitBtn.innerText = "가입신청하기"; }
                         if(registerBusinessNumber) registerBusinessNumber.focus();
                         return;
@@ -631,13 +625,13 @@
                         const response = await fetch("/api/user/register", { method: "POST", body: formData });
                         const result = await response.json();
                         if (result.status === "success") {
-                            showModal('success', '가입신청 완료', result.message, () => {
+                            showAmuredoMessageModal('success', '가입신청 완료', result.message, () => {
                                 location.href = "/login";
                                 registerForm.reset();
                             });
-                        } else { showModal('error', '가입신청 실패', result.message); }
+                        } else { showAmuredoMessageModal('error', '가입신청 실패', result.message); }
                     } catch (error) {
-                        showModal('error', '시스템 오류', '서버 통신 중 오류가 발생했습니다.');
+                        showAmuredoMessageModal('error', '시스템 오류', '서버 통신 중 오류가 발생했습니다.');
                     } finally {
                         if(registerSubmitBtn) { registerSubmitBtn.disabled = false; registerSubmitBtn.innerText = "가입신청하기"; }
                     }
@@ -645,7 +639,7 @@
             }
         });
     </script>
-    <script src="/static/globalWholesale.js?v=151.0"></script>
+    <script src="/static/globalWholesale.js?v=153.0"></script>
 <footer class="main-footer">
                 <hr class="footer-divider">
                 <div class="footer-info">

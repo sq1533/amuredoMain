@@ -10,7 +10,7 @@
     <link rel="apple-touch-icon" href="/static/img/icon.webp">
 
     <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
-    <link rel="stylesheet" href="/static/style.css?v=151.0">
+    <link rel="stylesheet" href="/static/style.css?v=153.0">
     <style>
         .cart-container {
             width: 100% !important;
@@ -412,18 +412,12 @@
 
             // 1. 쿠키에서 일반 장바구니 데이터 로드
             function getCart() {
-                const match = document.cookie.match(new RegExp('(^| )general_cart=([^;]+)'));
-                if (match) {
-                    try {
-                        return JSON.parse(decodeURIComponent(match[2]));
-                    } catch(e) { return []; }
-                }
-                return [];
+                return window.getCartCookie("general_cart");
             }
 
             // 2. 쿠키에 일반 장바구니 데이터 저장 및 즉시 RTDB 동기화
             function saveCart(cart) {
-                document.cookie = `general_cart=${encodeURIComponent(JSON.stringify(cart))}; path=/; max-age=2592000`;
+                window.setCartCookie("general_cart", cart);
 
                 // 🏁 퀵 메뉴 장바구니 수량 배지 즉각 갱신
                 if (window.updateGlobalCartBadge) {
@@ -574,7 +568,7 @@
                         const idx = e.target.getAttribute("data-idx");
                         const item = richCart[idx]; // 데이터 무결성을 위해 동적 매핑 데이터 참조
 
-                        showDeleteModal(item.name, () => {
+                        window.showCartDeleteModal(item.name, () => {
                             // 셋에서 제거 및 리스트 가공
                             selectedItemIds.delete(item.id);
                             cart.splice(idx, 1);
@@ -585,16 +579,6 @@
                 });
             }
 
-            // 7. 일반 장바구니 상품 삭제 확인 팝업 (전역 팝업 엔진 연동)
-            function showDeleteModal(itemName, onConfirm) {
-                window.showAmuredoConfirm({
-                    title: "상품을 삭제할까요?",
-                    message: `장바구니에서 [${itemName}] 상품을 정말로 삭제하시겠습니까?`,
-                    keepText: "취소",
-                    leaveText: "삭제",
-                    onLeave: onConfirm
-                });
-            }
 
             // 초기 로딩 구동
             renderCart();
@@ -614,7 +598,7 @@
             });
         });
     </script>
-<script src="/static/globalWholesale.js?v=151.0"></script>
+<script src="/static/globalWholesale.js?v=153.0"></script>
 <footer class="main-footer">
                 <hr class="footer-divider">
                 <div class="footer-info">

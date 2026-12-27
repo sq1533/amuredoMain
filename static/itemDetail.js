@@ -146,7 +146,10 @@ document.addEventListener("DOMContentLoaded", () => {
                 const detailSizeList = document.getElementById("detailSizeList");
 
                 if (detailInfoSection && detailSizeList) {
-                    if (isOnSale && data.size && Object.keys(data.size).length > 0) {
+                    // 사이즈 값이 모두 0/비어있는 경우(미입력) 스펙 영역을 노출하지 않습니다.
+                    const hasSizeValue = isOnSale && data.size && ["frame", "lens1", "lens2", "bridge", "temple"]
+                        .some(key => Number(data.size[key]) > 0);
+                    if (hasSizeValue) {
                         const size = data.size;
 
                         // 데이터 정렬 순서 정의
@@ -168,7 +171,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
                             const valueSpan = document.createElement("span");
                             valueSpan.className = "value";
-                            valueSpan.textContent = (spec.value !== undefined && spec.value !== null && spec.value !== "") ? `${spec.value}mm` : "-";
+                            valueSpan.textContent = Number(spec.value) > 0 ? `${spec.value}mm` : "-";
 
                             li.appendChild(labelSpan);
                             li.appendChild(valueSpan);
@@ -360,8 +363,7 @@ document.addEventListener("DOMContentLoaded", () => {
     // 장바구니 담기 및 서버 동기화 함수
     function addToCart(itemId, itemName) {
         // 🏁 비로그인(Guest) 상태일 때 장바구니 담기 원천 차단
-        const roleMatch = document.cookie.match(new RegExp('(^| )amuredo_role=([^;]+)'));
-        const role = roleMatch ? decodeURIComponent(roleMatch[2]) : "guest";
+        const role = window.getCookieValue("amuredo_role") || "guest";
 
         if (role === "guest") {
             if (window.showAmuredoConfirm) {
@@ -382,15 +384,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         // 1. 쿠키에서 장바구니 읽기
-        let cart = [];
-        const match = document.cookie.match(new RegExp('(^| )general_cart=([^;]+)'));
-        if (match) {
-            try {
-                cart = JSON.parse(decodeURIComponent(match[2]));
-            } catch(e) {
-                cart = [];
-            }
-        }
+        const cart = window.getCartCookie("general_cart");
 
         // 2. 중복 담기 방지
         const exists = cart.find(item => item.id === itemId);
@@ -405,7 +399,7 @@ document.addEventListener("DOMContentLoaded", () => {
         });
 
         // 4. 쿠키 저장
-        document.cookie = `general_cart=${encodeURIComponent(JSON.stringify(cart))}; path=/; max-age=2592000`;
+        window.setCartCookie("general_cart", cart);
 
         // 🏁 퀵 메뉴 장바구니 수량 배지 즉각 갱신
         if (window.updateGlobalCartBadge) {

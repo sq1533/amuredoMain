@@ -4,6 +4,25 @@ window.formatWon = function(num) {
     return "₩ " + num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 };
 
+// 🏁 전역 쿠키 유틸리티 (장바구니 쿠키 포함)
+window.getCookieValue = function(name) {
+    const match = document.cookie.match(new RegExp('(^| )' + name + '=([^;]+)'));
+    return match ? decodeURIComponent(match[2]) : null;
+};
+
+window.getCartCookie = function(cookieName) {
+    try {
+        const parsed = JSON.parse(window.getCookieValue(cookieName) || "[]");
+        return Array.isArray(parsed) ? parsed : [];
+    } catch (e) {
+        return [];
+    }
+};
+
+window.setCartCookie = function(cookieName, cart) {
+    document.cookie = `${cookieName}=${encodeURIComponent(JSON.stringify(cart))}; path=/; max-age=2592000`;
+};
+
 // 🏁 전역 유틸리티 함수: 전화번호 하이픈 포맷팅
 window.formatPhoneNumber = function(phone) {
     if (!phone) return "";
@@ -100,14 +119,27 @@ window.alert = function(msg) {
     window.showAmuredoAlert(msg, "알림");
 };
 
+// 🏁 공통 메시지 모달 래퍼 (HTML <br> → 개행 변환 후 에디토리얼 팝업으로 표시)
+window.showAmuredoMessageModal = function(type, title, message, callback) {
+    const cleanMsg = String(message || "").replace(/<br\s*\/?>/gi, "\n");
+    window.showAmuredoAlert(cleanMsg, title, callback);
+};
+
+// 🏁 장바구니 상품 삭제 확인 팝업 (장바구니 페이지 공용)
+window.showCartDeleteModal = function(itemName, onConfirm) {
+    window.showAmuredoConfirm({
+        title: "상품을 삭제할까요?",
+        message: `장바구니에서 [${itemName}] 상품을 정말로 삭제하시겠습니까?`,
+        keepText: "취소",
+        leaveText: "삭제",
+        onLeave: onConfirm
+    });
+};
+
 document.addEventListener("DOMContentLoaded", () => {
     // 🏁 전역 공통 역할 획득 유틸리티
     const getRoleFromCookie = () => {
-        const match = document.cookie.match(new RegExp('(^| )amuredo_role=([^;]+)'));
-        if (match) {
-            return decodeURIComponent(match[2]);
-        }
-        return "guest"; // 쿠키가 없으면 비로그인(guest)이 기본값
+        return window.getCookieValue("amuredo_role") || "guest"; // 쿠키가 없으면 비로그인(guest)이 기본값
     };
 
     // 🏁 로그인 상태별 우측 내비게이션 렌더링 (정적 헤더의 컨테이너를 채움)
@@ -721,14 +753,7 @@ document.addEventListener("DOMContentLoaded", () => {
             if (sessionStorage.getItem("initialCartState")) return;
 
             const cookieName = role === "wholesale" ? "wholesale_cart" : "general_cart";
-            const match = document.cookie.match(new RegExp('(^| )' + cookieName + '=([^;]+)'));
-            let cart = [];
-            if (match) {
-                try {
-                    cart = JSON.parse(decodeURIComponent(match[2]));
-                } catch(e) { cart = []; }
-            }
-            sessionStorage.setItem("initialCartState", JSON.stringify(cart));
+            sessionStorage.setItem("initialCartState", JSON.stringify(window.getCartCookie(cookieName)));
         };
 
         // 로그아웃 이벤트 전동 바인딩
@@ -740,13 +765,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 const cookieName = role === "wholesale" ? "wholesale_cart" : "general_cart";
 
                 // 1. 현재 쿠키 데이터 읽기
-                const match = document.cookie.match(new RegExp('(^| )' + cookieName + '=([^;]+)'));
-                let currentCart = [];
-                if (match) {
-                    try {
-                        currentCart = JSON.parse(decodeURIComponent(match[2]));
-                    } catch(err) { currentCart = []; }
-                }
+                const currentCart = window.getCartCookie(cookieName);
 
                 // 2. 백업된 초깃값 읽기
                 let initialCart = [];
@@ -839,17 +858,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         // Step 1. 로컬 쿠키 장바구니 개수로 1차 선제 렌더링
         const cookieName = role === "wholesale" ? "wholesale_cart" : "general_cart";
-        const match = document.cookie.match(new RegExp('(^| )' + cookieName + '=([^;]+)'));
-        let count = 0;
-        if (match) {
-            try {
-                const cart = JSON.parse(decodeURIComponent(match[2]));
-                count = Array.isArray(cart) ? cart.length : 0;
-            } catch (e) {
-                count = 0;
-            }
-        }
-        setBadgeText(count);
+        setBadgeText(window.getCartCookie(cookieName).length);
 
         // Step 2. 백그라운드 비동기 통신을 통해 Realtime DB 최신본 패치 및 로컬 캐시/배지 갱신
         fetch("/api/user/cart/load")
@@ -859,7 +868,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     const latestCount = data.cart.length;
                     setBadgeText(latestCount);
                     // 로컬 쿠키 동기화
-                    document.cookie = `${cookieName}=${encodeURIComponent(JSON.stringify(data.cart))}; path=/; max-age=2592000`;
+                    window.setCartCookie(cookieName, data.cart);
                 }
             })
             .catch(err => {

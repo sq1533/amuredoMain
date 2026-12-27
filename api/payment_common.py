@@ -1,8 +1,6 @@
 """결제·주문 공통 설정, 도매 금액 계산, PG 승인 클라이언트."""
 import base64
-import json
 import logging
-import os
 from typing import Optional
 
 import requests
@@ -210,34 +208,57 @@ def _resolve_order_amount(email: str, order_id: str):
     return amount, None
 
 # -------------------------------------------------------------
-# 텔레그램 설정 로드
+# 텔레그램 설정 로드 (AMUREDO_TELEGRAM_JSON 환경변수 또는 database/telegram.json)
 # -------------------------------------------------------------
-TELEGRAM_TOKEN = ""
+tg_data = load_config_json("telegram.json", "AMUREDO_TELEGRAM_JSON")
+TELEGRAM_TOKEN = tg_data.get("bot_token", "")
+CANCEL_CHAT_ID = tg_data.get("user_cancel_id", "")
+REQUEST_CHAT_ID = tg_data.get("user_request_id", "")
 
-CANCEL_CHAT_ID = ""
 
-REQUEST_CHAT_ID = ""
-
-tg_path = os.path.join(os.path.dirname(__file__), "..", "database", "telegram.json")
-
-try:
-    if os.path.exists(tg_path):
-        with open(tg_path, "r", encoding="utf-8") as f:
-            tg_data = json.load(f)
-            TELEGRAM_TOKEN = tg_data.get("bot_token", "")
-            CANCEL_CHAT_ID = tg_data.get("user_cancel_id", "")
-            REQUEST_CHAT_ID = tg_data.get("user_request_id", "")
-except Exception as e:
-    logger.error(f"🔥 텔레그램 설정 로드 에러: {e}")
-
-def send_telegram_message(chat_id, text):
+def send_telegram_message(chat_id, text, parse_mode="HTML"):
     if not TELEGRAM_TOKEN or not chat_id:
         return
     url = f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/sendMessage"
+    payload = {"chat_id": chat_id, "text": text}
+    if parse_mode:
+        payload["parse_mode"] = parse_mode
     try:
-        requests.post(url, json={"chat_id": chat_id, "text": text, "parse_mode": "HTML"}, timeout=3)
+        requests.post(url, json=payload, timeout=3)
     except Exception as e:
         logger.error(f"🔥 텔레그램 발송 에러: {e}")
+
+
+def build_order_claim_notification(
+    kind_label: str,
+    action_label: str,
+    icon: str,
+    order_id: str,
+    amount,
+    customer: dict,
+    order_name: str = None,
+) -> str:
+    """도매/일반 주문 취소·교환 요청 알림 문구를 생성합니다."""
+    try:
+        amount_text = f"₩{int(amount or 0):,}"
+    except (TypeError, ValueError):
+        amount_text = "₩0"
+    lines = [
+        f"<b>{icon} {kind_label} 주문 {action_label} 요청 알림</b>",
+        "",
+        f"<b>주문번호:</b> {order_id}",
+    ]
+    if order_name:
+        lines.append(f"<b>주문명:</b> {order_name}")
+    lines += [
+        f"<b>금액:</b> {amount_text}",
+        "",
+        f"<b>[{action_label} 요청 고객 정보]</b>",
+        f"<b>성함:</b> {customer.get('name') or '알 수 없음'}",
+        f"<b>연락처:</b> {customer.get('phone') or '알 수 없음'}",
+        f"<b>이메일:</b> {customer.get('email') or ''}",
+    ]
+    return "\n".join(lines)
 
 # -------------------------------------------------------------
 # PG 승인 클라이언트 (성공 콜백에서 공통 사용)

@@ -25,7 +25,7 @@
     <!-- 전역 메인 폰트: 프리텐다드(Pretendard) 연결 -->
     <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
     <!-- 외부 스타일시트 연결 -->
-    <link rel="stylesheet" href="/static/style.css?v=151.0">
+    <link rel="stylesheet" href="/static/style.css?v=153.0">
     <!-- Google tag (gtag.js) -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=AW-17793333010"></script>
     <script>
@@ -751,8 +751,7 @@
     <script>
         document.addEventListener("DOMContentLoaded", () => {
             // 도매 고객 로그인 세션 감지 시 하단 비밀 버튼 활성화
-            const roleMatch = document.cookie.match(new RegExp('(^| )amuredo_role=([^;]+)'));
-            const userRole = roleMatch ? decodeURIComponent(roleMatch[2]) : "guest";
+            const userRole = window.getCookieValue("amuredo_role") || "guest";
 
             if (userRole === "wholesale") {
                 const secretSection = document.getElementById("b2bSecretSection");
@@ -768,7 +767,7 @@
             }
         });
     </script>
-    <script src="/static/globalWholesale.js?v=151.0"></script>
+    <script src="/static/globalWholesale.js?v=153.0"></script>
 <footer class="main-footer">
                 <hr class="footer-divider">
                 <div class="footer-info">

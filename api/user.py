@@ -13,6 +13,7 @@ import urllib.parse
 import secrets
 
 from api.config_loader import load_config_json
+from api.payment_common import REQUEST_CHAT_ID, send_telegram_message
 from api.rtdb_keys import sanitize_cart_key
 
 logger = logging.getLogger(__name__)
@@ -34,11 +35,6 @@ def get_social_redirect_uri(request: Request, provider: str) -> str:
         return KAKAO_TEST_REDIRECT_URI if (is_local and KAKAO_TEST_REDIRECT_URI) else KAKAO_REDIRECT_URI
     return ""
 
-# 텔레그램 설정 로드 (AMUREDO_TELEGRAM_JSON 환경변수 또는 database/telegram.json)
-telegram_data = load_config_json("telegram.json", "AMUREDO_TELEGRAM_JSON")
-TELEGRAM_BOT_TOKEN = telegram_data.get("bot_token")
-TELEGRAM_CHAT_ID = telegram_data.get("user_request_id")
-
 # 네이버 API 설정 로드 (AMUREDO_NAVER_API_JSON 환경변수 또는 database/naver_api.json)
 naver_data = load_config_json("naver_api.json", "AMUREDO_NAVER_API_JSON")
 NAVER_CLIENT_ID = naver_data.get("client_id")
@@ -57,17 +53,6 @@ def get_password_hash(password: str) -> str:
     # bcrypt는 바이트 문자열을 사용하므로 인코딩 후 해싱, DB 저장을 위해 다시 디코딩합니다.
     salt = bcrypt.gensalt()
     return bcrypt.hashpw(password.encode('utf-8'), salt).decode('utf-8')
-
-def send_telegram_wholesale_notification(token: str, chat_id: str, message: str):
-    try:
-        # 1. 텍스트 메시지만 전송 (사진 전송 단계 제거)
-        requests.post(
-            f"https://api.telegram.org/bot{token}/sendMessage",
-            json={"chat_id": chat_id, "text": message},
-            timeout=5
-        )
-    except Exception as e:
-        logger.error(f"🔥 도매 가입 텔레그램 알림 백그라운드 발송 실패: {e}")
 
 @router.post("/register")
 def register_wholesale(
@@ -116,12 +101,7 @@ def register_wholesale(
             f"위 정보를 확인 후 관리자 페이지에서 승인 처리를 진행해 주세요."
         )
 
-        background_tasks.add_task(
-            send_telegram_wholesale_notification,
-            token=TELEGRAM_BOT_TOKEN,
-            chat_id=TELEGRAM_CHAT_ID,
-            message=message
-        )
+        background_tasks.add_task(send_telegram_message, REQUEST_CHAT_ID, message, None)
 
         return {"status": "success", "message": "가입 신청이 완료되었습니다. 관리자 승인 후 이용 가능합니다."}
 

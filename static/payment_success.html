@@ -6,7 +6,7 @@
     <title>결제 성공 - 아무래도 안경</title>
     <link rel="icon" href="/static/img/icon.webp" type="image/webp">
     <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
-    <link rel="stylesheet" href="/static/style.css?v=151.0">
+    <link rel="stylesheet" href="/static/style.css?v=153.0">
     <style>
         body {
             background: radial-gradient(circle at top, #162a45, #0a1424);
@@ -406,103 +406,18 @@
 
     <!-- 공통 푸터(Footer): 사업자 정보 -->
     <script>
-        document.addEventListener("DOMContentLoaded", async () => {
-            const urlParams = new URLSearchParams(window.location.search);
-            const orderId = urlParams.get("orderId");
-            const receiptLoader = document.getElementById("receiptLoader");
-            const receiptContent = document.getElementById("receiptContent");
-
-            if (!orderId) {
-                document.getElementById("successDesc").textContent = "결제 완료 정보가 유실되었습니다. 주문 내역에서 조회가 가능합니다.";
-                receiptLoader.style.display = "none";
-                return;
+        window.PAYMENT_SUCCESS_CONFIG = {
+            orderApiBase: "/api/payment/general_order",
+            customerLabel: "고객님",
+            texts: {
+                missingOrderId: "결제 완료 정보가 유실되었습니다. 주문 내역에서 조회가 가능합니다.",
+                paidMessage: "주문하신 상품이 정상적으로 결제 완료되었습니다.",
+                error: "결제 완료 정보 조회를 실패했습니다. 주문 내역에서 확인을 부탁드립니다."
             }
-
-            try {
-                const res = await fetch(`/api/payment/general_order/${orderId}`);
-                const data = await res.json();
-
-                if (res.status === 404 || data.status !== "success") {
-                    throw new Error("주문 내역 없음");
-                }
-
-                // 타이틀 커스텀 인사말 및 가상계좌 분기
-                const isVaccount = data.method && data.method.toUpperCase() === "VACCOUNT";
-                if (isVaccount) {
-                    document.getElementById("successTitle").textContent = "가상계좌 발급";
-                    document.getElementById("successDesc").innerHTML = `<strong>${data.customerName} 고객님</strong>, 가상계좌가 발급되었습니다.<br>아래 정보를 확인하여 기한 내 입금해 주시기 바랍니다.`;
-
-                    if (data.virtualAccount) {
-                        document.getElementById("vaccountBank").textContent = data.virtualAccount.bankName || "-";
-                        document.getElementById("vaccountNumber").textContent = data.virtualAccount.accountNumber || "-";
-
-                        let expireStr = data.virtualAccount.expireDateTime || "-";
-                        if (expireStr.length === 14) {
-                            expireStr = `${expireStr.slice(0,4)}-${expireStr.slice(4,6)}-${expireStr.slice(6,8)} ${expireStr.slice(8,10)}:${expireStr.slice(10,12)}:${expireStr.slice(12,14)}`;
-                        } else if (expireStr.includes("T")) {
-                            expireStr = expireStr.replace("T", " ").split("+")[0];
-                        }
-                        document.getElementById("vaccountExpire").textContent = expireStr;
-                        document.getElementById("vaccountInfoBox").style.display = "block";
-                    }
-                } else {
-                    document.getElementById("successTitle").textContent = "결제 성공";
-                    document.getElementById("successDesc").innerHTML = `<strong>${data.customerName} 고객님</strong>, 결제해 주셔서 대단히 감사합니다.<br>주문하신 상품이 정상적으로 결제 완료되었습니다.`;
-                    document.getElementById("vaccountInfoBox").style.display = "none";
-                }
-
-                // 영수증 정보 매핑
-                document.getElementById("orderIdText").textContent = data.orderId;
-                document.getElementById("paymentMethod").textContent = getMethodName(data.method);
-                document.getElementById("totalAmount").textContent = `₩${data.amount.toLocaleString()}`;
-
-                // 오늘 날짜 표시
-                const now = new Date();
-                document.getElementById("orderDateText").textContent = `${now.getFullYear()}-${(now.getMonth()+1).toString().padStart(2, '0')}-${now.getDate().toString().padStart(2, '0')}`;
-
-                // 상품 아이템 렌더링
-                const itemsContainer = document.getElementById("receiptItems");
-                itemsContainer.innerHTML = "";
-
-                data.items.forEach(item => {
-                    const row = document.createElement("div");
-                    row.className = "receipt-item-row";
-
-                    let priceVal = parseInt(item.price) || 0;
-                    let qtyVal = parseInt(item.quantity) || 1;
-                    let totalVal = priceVal * qtyVal;
-
-                    row.innerHTML = `
-                        <div class="item-details">
-                            <div class="item-name">${item.name}</div>
-                            <div class="item-qty">수량 ${qtyVal}개</div>
-                        </div>
-                        <div class="item-price">₩${totalVal.toLocaleString()}</div>
-                    `;
-                    itemsContainer.appendChild(row);
-                });
-
-                receiptLoader.style.display = "none";
-                receiptContent.style.display = "block";
-
-            } catch (err) {
-                console.error("영수증 로드 에러:", err);
-                document.getElementById("successDesc").textContent = "결제 완료 정보 조회를 실패했습니다. 주문 내역에서 확인을 부탁드립니다.";
-                receiptLoader.style.display = "none";
-            }
-
-            function getMethodName(method) {
-                if (!method) return "간편결제";
-                const upper = method.toUpperCase();
-                if (upper === "KAKAOPAY") return "카카오페이";
-                if (upper === "TOSSPAY") return "토스페이";
-                if (upper === "CARD") return "신용카드";
-                if (upper === "VACCOUNT") return "가상계좌";
-                return method;
-            }
-        });
+        };
     </script>
-<script src="/static/globalWholesale.js?v=151.0"></script>
+<script src="/static/successPage.js?v=153.0"></script>
+<script src="/static/globalWholesale.js?v=153.0"></script>
 <footer class="main-footer">
                 <hr class="footer-divider">
                 <div class="footer-info">

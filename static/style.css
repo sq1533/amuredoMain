@@ -110,7 +110,6 @@ body {
    🌐 GLOBAL GRID SYSTEM (PC: 12, Tablet: 6, Mobile: 4)
    ========================================================================== */
 .main-grid-layout,
-.grid-system-12,
 #loginView,
 #registerView,
 #cartView {
@@ -122,7 +121,6 @@ body {
 
 @media screen and (max-width: 1024px) {
     .main-grid-layout,
-    .grid-system-6,
     #loginView,
     #registerView,
     #cartView {
@@ -134,7 +132,6 @@ body {
 
 @media screen and (max-width: 640px) {
     .main-grid-layout,
-    .grid-system-4,
     #loginView,
     #registerView,
     #cartView {
@@ -228,7 +225,6 @@ body {
 }
 
 /* 헤더 내부의 실제 클릭 가능한 요소들은 클릭을 허용 */
-.main-header .pc-nav-left,
 .main-header .pc-nav-center,
 .main-header .pc-nav-right,
 .main-header .pc-subnav-bar,
@@ -318,8 +314,8 @@ body {
 
 /* 640px 이하 모바일 대응: 토스트 사이드 드로어 메뉴 처리 (왼쪽에서 넘어오는 방식) */
 @media (max-width: 640px) {
-    /* 모바일에서는 PC 좌우 메뉴 숨김, 모바일 서랍 컨테이너 활성화 */
-    .pc-nav-left, .pc-nav-right {
+    /* 모바일에서는 PC 메뉴 숨김, 모바일 서랍 컨테이너 활성화 */
+    .pc-nav-right {
         display: none !important;
     }
     .page-nav {
@@ -3214,24 +3210,6 @@ body.main-body {
     .antioch-collection-grid.antioch-collection-grid-6 {
         grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
     }
-}
-
-/* 시리즈 배너 이미지 준비 전 준비중 플레이스홀더 (Chesterfield) */
-.antioch-collection-card .series-img-wrapper.series-img-placeholder {
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    background: var(--color-bg-primary) !important;
-    border: 1px dashed var(--color-border) !important;
-    box-shadow: none !important;
-}
-
-.antioch-collection-card .series-placeholder-text {
-    font-family: var(--font-serif) !important;
-    font-size: 0.9rem !important;
-    font-weight: 700 !important;
-    letter-spacing: 2px !important;
-    color: #b3ada4 !important;
 }
 
 .antioch-collection-label {

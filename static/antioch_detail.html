@@ -24,7 +24,7 @@
     <!-- 전역 메인 폰트: 프리텐다드(Pretendard) 연결 -->
     <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
     <!-- 외부 공통 스타일시트 연결 (캐시 무효화) -->
-    <link rel="stylesheet" href="/static/style.css?v=151.0">
+    <link rel="stylesheet" href="/static/style.css?v=153.0">
     <!-- Google tag (gtag.js) -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=AW-17793333010"></script>
     <script>
@@ -214,8 +214,8 @@
             <!-- 🏁 상품 상세 이미지 섹션 (룩북 + 상세이미지 통합) -->
             <section class="detail-images-section" id="detailImagesSection" style="display: none;">
                 <div class="detail-images-container" style="max-width: 800px; margin: 40px auto; padding: 0;">
-                    <!-- 파트 1: 공통 이미지 1 -->
-                    <img id="detailCommonImg1" src="/static/img/common.webp" alt="안내 정보 1" loading="lazy" style="width: 100%; display: block; margin: 0; padding: 0; border: none; height: auto;">
+                    <!-- 파트 1-2: 카테고리(sort)별 조건부 추가 이미지 리스트 (동적 JS 바인딩) -->
+                    <div id="detailSortImagesContainer" style="width: 100%; margin: 0; padding: 0; display: none;"></div>
 
                     <!-- 파트 2: 상품별 고유 상세 이미지 리스트 (paths 배열 세로 배치 나열) -->
                     <div id="detailProductImagesContainer" style="width: 100%; margin: 0; padding: 0;"></div>
@@ -246,7 +246,7 @@
         </div>
 
     <!-- 상세 페이지 로직 파일 (V버전 증가) -->
-    <script src="/static/itemDetail.js?v=151.0"></script>
+    <script src="/static/itemDetail.js?v=153.0"></script>
 
     <!-- 🏁 B2B 전용 장바구니 스크립트 -->
     <script>
@@ -323,13 +323,7 @@
                             };
 
                             // 기존 쿠키 불러오기
-                            let cart = [];
-                            const match = document.cookie.match(new RegExp('(^| )wholesale_cart=([^;]+)'));
-                            if (match) {
-                                try {
-                                    cart = JSON.parse(decodeURIComponent(match[2]));
-                                } catch(e) {}
-                            }
+                            const cart = window.getCartCookie("wholesale_cart");
 
                             // 동일한 상품이 장바구니에 있으면 수량만 추가 (최대 30개 제한)
                             const existingIndex = cart.findIndex(item => item.id === itemId);
@@ -342,7 +336,7 @@
                             }
 
                             // 쿠키 갱신 (유효기간 30일)
-                            document.cookie = `wholesale_cart=${encodeURIComponent(JSON.stringify(cart))}; path=/; max-age=2592000`;
+                            window.setCartCookie("wholesale_cart", cart);
 
                             // Firebase RTDB에 실시간 즉시 동기화 수행
                             fetch('/api/user/cart/sync', {
@@ -395,7 +389,7 @@
         });
     </script>
 
-<script src="/static/globalWholesale.js?v=151.0"></script>
+<script src="/static/globalWholesale.js?v=153.0"></script>
 <footer class="main-footer">
                 <hr class="footer-divider">
                 <div class="footer-info">

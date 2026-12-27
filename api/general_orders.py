@@ -24,6 +24,7 @@ from api.payment_common import (
     REQUEST_CHAT_ID,
     _get_item_data_from_any_col,
     _get_items_map_from_any_col,
+    build_order_claim_notification,
     confirm_danal_payment,
     kakaopay_approve,
     send_telegram_message,
@@ -522,14 +523,13 @@ async def _handle_general_order_claim(request: Request, background_tasks: Backgr
 
         await run_in_threadpool(_sync_claim_status)
 
-        message = (
-            f"<b>{icon} 온라인 주문 {action_label} 요청 알림</b>\n\n"
-            f"<b>주문번호:</b> {order_id}\n"
-            f"<b>금액:</b> ₩{order_data.get('amount', 0):,}\n\n"
-            f"<b>[{action_label} 요청 고객 정보]</b>\n"
-            f"<b>성함:</b> {customer.get('name', '알 수 없음')}\n"
-            f"<b>연락처:</b> {customer.get('phone', '알 수 없음')}\n"
-            f"<b>이메일:</b> {email}\n"
+        message = build_order_claim_notification(
+            "온라인",
+            action_label,
+            icon,
+            order_id,
+            order_data.get("amount", 0),
+            {**customer, "email": customer.get("email") or email},
         )
         background_tasks.add_task(send_telegram_message, CANCEL_CHAT_ID, message)
         return {"status": "success", "message": f"{action_label} 요청이 완료되었습니다. 관리자 확인 후 처리가 진행됩니다."}
